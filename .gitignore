@@ -1,0 +1,66 @@
+# ── Gradle build output ───────────────────────────────────────────────────────
+.gradle/
+build/
+**/build/
+out/
+
+# Gradle wrapper jar is intentionally NOT ignored (needed for CI bootstrap)
+# !gradle/wrapper/gradle-wrapper.jar
+
+# Compiled files
+*.class
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+
+# IDEs and editors
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+*.code-workspace
+.settings/
+.classpath
+.project
+.factorypath
+
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Terraform
+**/.terraform/
+**/.terraform.lock.hcl
+*.tfstate
+*.tfstate.backup
+*.tfstate.*.backup
+terraform.tfvars
+!terraform.tfvars.example
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+crash.log
+crash.*.log
+
+# Secrets / credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+application-local.properties
+application-local.yml
+application-secrets.properties
+
+# Docker
+.docker/
+
+# K6 test results
+tests/k6/results/
+
+# Logs
+*.log
+logs/

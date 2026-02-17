@@ -1,0 +1,4 @@
+// Plain Java library — no Spring Boot fat-jar
+dependencies {
+    implementation(libs.jackson.databind)
+}

@@ -1,0 +1,14 @@
+rootProject.name = 'hotel-booking-saas'
+
+include(
+    'shared:domain',
+
+    'services:api-gateway',
+    'services:booking-service',
+    'services:property-service',
+    'services:tenant-service',
+    'services:payment-service',
+    'services:notification-service',
+    'services:invoice-service',
+    'services:customization-hook-service'
+)
