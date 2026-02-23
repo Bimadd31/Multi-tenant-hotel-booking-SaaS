@@ -1,0 +1,20 @@
+plugins {
+    alias(libs.plugins.spring.boot)
+}
+
+// Expose root db/ as a classpath resource root so Flyway finds
+// migration/registry/*.sql without duplicating files into this service.
+sourceSets.main.resources.srcDir "${rootProject.projectDir}/db"
+
+dependencies {
+    implementation(project(':shared:domain'))
+    implementation(libs.spring.boot.web)
+    implementation(libs.spring.boot.jpa)
+    implementation(libs.spring.boot.actuator)
+    implementation(libs.spring.boot.cache)
+    implementation(libs.micrometer.prometheus)
+    implementation(libs.caffeine)
+    implementation(libs.flyway.core)
+    implementation(libs.flyway.postgres)
+    runtimeOnly(libs.postgresql)
+}
