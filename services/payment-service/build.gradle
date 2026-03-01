@@ -1,0 +1,14 @@
+plugins {
+    alias(libs.plugins.spring.boot)
+}
+
+dependencies {
+    implementation(project(':shared:domain'))
+    implementation(libs.spring.boot.web)
+    implementation(libs.spring.boot.jpa)
+    implementation(libs.spring.boot.actuator)
+    implementation(libs.micrometer.prometheus)
+    implementation(libs.flyway.core)
+    implementation(libs.flyway.postgres)
+    runtimeOnly(libs.postgresql)
+}
