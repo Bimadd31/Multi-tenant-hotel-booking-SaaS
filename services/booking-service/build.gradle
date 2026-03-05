@@ -1,0 +1,17 @@
+plugins {
+    alias(libs.plugins.spring.boot)
+}
+
+dependencies {
+    implementation(project(':shared:domain'))
+    implementation(libs.spring.boot.web)
+    implementation(libs.spring.boot.jpa)
+    implementation(libs.spring.boot.actuator)
+    implementation(libs.micrometer.prometheus)
+    implementation(libs.spring.cloud.openfeign)
+    implementation(libs.spring.boot.amqp)          // V1 — inactive in V2 via @Conditional
+    implementation(libs.aws.sdk.sqs)               // V2 — inactive in V1 via @Conditional
+    implementation(libs.flyway.core)
+    implementation(libs.flyway.postgres)
+    runtimeOnly(libs.postgresql)
+}
