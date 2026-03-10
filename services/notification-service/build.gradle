@@ -1,0 +1,33 @@
+plugins {
+    alias(libs.plugins.spring.boot)
+    alias(libs.plugins.shadow)
+}
+
+dependencies {
+    implementation(project(':shared:domain'))
+    implementation(libs.spring.boot.web)
+    implementation(libs.spring.boot.actuator)
+    implementation(libs.micrometer.prometheus)
+    implementation(libs.spring.boot.amqp)           // V1 entrypoint
+    implementation(libs.spring.cloud.function.web)
+    implementation(libs.spring.cloud.openfeign)
+
+    // V2 Lambda adapter — included in fat JAR, inactive when running as container
+    implementation(libs.spring.cloud.function.aws)
+    implementation(libs.aws.lambda.events)
+    implementation(libs.aws.lambda.core)
+}
+
+// Shadow JAR for V2 Lambda deployment
+shadowJar {
+    archiveClassifier.set('aws')
+    mergeServiceFiles()
+    append('META-INF/spring.handlers')
+    append('META-INF/spring.schemas')
+    append('META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports')
+    append('META-INF/spring/org.springframework.context.ApplicationContextInitializer.imports')
+    transform(com.github.jengelman.gradle.plugins.shadow.transformers.PropertiesFileTransformer) {
+        paths = ['META-INF/spring.factories']
+        mergeStrategy = 'append'
+    }
+}
