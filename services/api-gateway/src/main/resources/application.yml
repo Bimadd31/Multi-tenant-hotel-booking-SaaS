@@ -1,0 +1,41 @@
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      routes:
+        - id: booking-service
+          uri: ${BOOKING_SERVICE_URL:http://localhost:8084}
+          predicates:
+            - Path=/bookings/**
+
+        - id: property-service
+          uri: ${PROPERTY_SERVICE_URL:http://localhost:8082}
+          predicates:
+            - Path=/properties/**,/rooms/**
+
+        - id: tenant-service
+          uri: ${TENANT_SERVICE_URL:http://localhost:8081}
+          predicates:
+            - Path=/tenants/**
+
+server:
+  port: 8080
+
+jwt:
+  secret: ${JWT_SECRET:local-dev-secret-change-in-prod-2026}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    prometheus:
+      enabled: true
+    health:
+      show-details: always
+  prometheus:
+    metrics:
+      export:
+        enabled: true

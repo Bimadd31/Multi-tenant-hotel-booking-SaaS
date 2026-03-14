@@ -1,0 +1,13 @@
+plugins {
+    alias(libs.plugins.spring.boot)
+}
+
+dependencies {
+    implementation(libs.spring.boot.webflux)
+    implementation(libs.spring.cloud.gateway)
+    implementation(libs.spring.boot.actuator)
+    implementation(libs.micrometer.prometheus)
+    implementation(libs.jjwt.api)
+    runtimeOnly(libs.jjwt.impl)
+    runtimeOnly(libs.jjwt.jackson)
+}
