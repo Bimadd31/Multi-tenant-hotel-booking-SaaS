@@ -1,0 +1,8 @@
+# Variant-1 overrides — RabbitMQ broker, extension containers run alongside
+
+bookingService:
+  brokerType: rabbitmq
+  rabbitmqHost: rabbitmq
+  rabbitmqPort: 5672
+  rabbitmqUsername: hotel
+  rabbitmqPassword: hotel

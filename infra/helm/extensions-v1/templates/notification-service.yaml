@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notification-service
+  labels:
+    app: notification-service
+spec:
+  replicas: {{ .Values.notificationService.replicas }}
+  selector:
+    matchLabels:
+      app: notification-service
+  template:
+    metadata:
+      labels:
+        app: notification-service
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "{{ .Values.notificationService.port }}"
+        prometheus.io/path: "/actuator/prometheus"
+    spec:
+      containers:
+        - name: notification-service
+          image: {{ include "ext.image" (dict "registry" .Values.global.imageRegistry "name" .Values.notificationService.image "tag" .Values.global.imageTag) }}
+          ports:
+            - containerPort: {{ .Values.notificationService.port }}
+          env:
+            {{ include "ext.dbEnv" . | nindent 12 }}
+            - name: SPRING_RABBITMQ_HOST
+              value: "{{ .Values.notificationService.rabbitmqHost }}"
+            - name: SPRING_RABBITMQ_PORT
+              value: "{{ .Values.notificationService.rabbitmqPort }}"
+            - name: SPRING_RABBITMQ_USERNAME
+              value: "{{ .Values.notificationService.rabbitmqUsername }}"
+            - name: SPRING_RABBITMQ_PASSWORD
+              value: "{{ .Values.notificationService.rabbitmqPassword }}"
+            - name: BROKER_TYPE
+              value: "rabbitmq"
+            - name: TENANT_SERVICE_URL
+              value: "{{ .Values.notificationService.tenantServiceUrl }}"
+          resources:
+            {{ toYaml .Values.notificationService.resources | nindent 12 }}
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: {{ .Values.notificationService.port }}
+            initialDelaySeconds: 20
+            periodSeconds: 10

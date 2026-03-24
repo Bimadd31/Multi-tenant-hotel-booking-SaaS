@@ -1,0 +1,89 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: booking-service
+  labels:
+    app: booking-service
+    {{ include "hotel.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.bookingService.replicas }}
+  selector:
+    matchLabels:
+      app: booking-service
+  template:
+    metadata:
+      labels:
+        app: booking-service
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "{{ .Values.bookingService.port }}"
+        prometheus.io/path: "/actuator/prometheus"
+    spec:
+      serviceAccountName: booking-service
+      containers:
+        - name: booking-service
+          image: {{ include "hotel.image" (dict "registry" .Values.global.imageRegistry "name" .Values.bookingService.image "tag" .Values.global.imageTag) }}
+          ports:
+            - containerPort: {{ .Values.bookingService.port }}
+          env:
+            {{ include "hotel.dbEnv" . | nindent 12 }}
+            - name: BROKER_TYPE
+              value: "{{ .Values.bookingService.brokerType }}"
+            - name: TENANT_SERVICE_URL
+              value: "http://tenant-service:8080"
+            - name: PROPERTY_SERVICE_URL
+              value: "http://property-service:8080"
+            - name: PAYMENT_SERVICE_URL
+              value: "http://payment-service:8080"
+            {{- if eq .Values.bookingService.brokerType "rabbitmq" }}
+            - name: SPRING_RABBITMQ_HOST
+              value: "{{ .Values.bookingService.rabbitmqHost }}"
+            - name: SPRING_RABBITMQ_PORT
+              value: "{{ .Values.bookingService.rabbitmqPort }}"
+            - name: SPRING_RABBITMQ_USERNAME
+              value: "{{ .Values.bookingService.rabbitmqUsername }}"
+            - name: SPRING_RABBITMQ_PASSWORD
+              value: "{{ .Values.bookingService.rabbitmqPassword }}"
+            {{- end }}
+            {{- if eq .Values.bookingService.brokerType "sqs" }}
+            - name: AWS_REGION
+              value: "eu-north-1"
+            - name: SQS_NOTIFICATION_QUEUE_URL
+              value: "{{ .Values.bookingService.sqsNotificationQueueUrl }}"
+            - name: SQS_INVOICE_QUEUE_URL
+              value: "{{ .Values.bookingService.sqsInvoiceQueueUrl }}"
+            - name: SQS_HOOK_QUEUE_URL
+              value: "{{ .Values.bookingService.sqsHookQueueUrl }}"
+            {{- end }}
+          resources:
+            {{ toYaml .Values.bookingService.resources | nindent 12 }}
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: {{ .Values.bookingService.port }}
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: {{ .Values.bookingService.port }}
+            initialDelaySeconds: 60
+            periodSeconds: 15
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: booking-service
+spec:
+  selector:
+    app: booking-service
+  ports:
+    - port: 8080
+      targetPort: {{ .Values.bookingService.port }}
+---
+# ServiceAccount for IRSA (v2 only — annotation injected by Terraform)
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: booking-service
+  annotations: {}

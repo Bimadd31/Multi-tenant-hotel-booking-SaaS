@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: invoice-service
+  labels:
+    app: invoice-service
+spec:
+  replicas: {{ .Values.invoiceService.replicas }}
+  selector:
+    matchLabels:
+      app: invoice-service
+  template:
+    metadata:
+      labels:
+        app: invoice-service
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "{{ .Values.invoiceService.port }}"
+        prometheus.io/path: "/actuator/prometheus"
+    spec:
+      containers:
+        - name: invoice-service
+          image: {{ include "ext.image" (dict "registry" .Values.global.imageRegistry "name" .Values.invoiceService.image "tag" .Values.global.imageTag) }}
+          ports:
+            - containerPort: {{ .Values.invoiceService.port }}
+          env:
+            {{ include "ext.dbEnv" . | nindent 12 }}
+            - name: SPRING_RABBITMQ_HOST
+              value: "{{ .Values.invoiceService.rabbitmqHost }}"
+            - name: SPRING_RABBITMQ_PORT
+              value: "{{ .Values.invoiceService.rabbitmqPort }}"
+            - name: SPRING_RABBITMQ_USERNAME
+              value: "{{ .Values.invoiceService.rabbitmqUsername }}"
+            - name: SPRING_RABBITMQ_PASSWORD
+              value: "{{ .Values.invoiceService.rabbitmqPassword }}"
+            - name: BROKER_TYPE
+              value: "rabbitmq"
+            - name: TENANT_SERVICE_URL
+              value: "{{ .Values.invoiceService.tenantServiceUrl }}"
+            - name: AWS_REGION
+              value: "{{ .Values.invoiceService.awsRegion }}"
+            - name: S3_BUCKET_NAME
+              value: "{{ .Values.invoiceService.s3BucketName }}"
+          resources:
+            {{ toYaml .Values.invoiceService.resources | nindent 12 }}
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: {{ .Values.invoiceService.port }}
+            initialDelaySeconds: 20
+            periodSeconds: 10

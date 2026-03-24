@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: property-service
+  labels:
+    app: property-service
+    {{ include "hotel.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.propertyService.replicas }}
+  selector:
+    matchLabels:
+      app: property-service
+  template:
+    metadata:
+      labels:
+        app: property-service
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "{{ .Values.propertyService.port }}"
+        prometheus.io/path: "/actuator/prometheus"
+    spec:
+      containers:
+        - name: property-service
+          image: {{ include "hotel.image" (dict "registry" .Values.global.imageRegistry "name" .Values.propertyService.image "tag" .Values.global.imageTag) }}
+          ports:
+            - containerPort: {{ .Values.propertyService.port }}
+          env:
+            {{ include "hotel.dbEnv" . | nindent 12 }}
+          resources:
+            {{ toYaml .Values.propertyService.resources | nindent 12 }}
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: {{ .Values.propertyService.port }}
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: {{ .Values.propertyService.port }}
+            initialDelaySeconds: 40
+            periodSeconds: 15
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: property-service
+spec:
+  selector:
+    app: property-service
+  ports:
+    - port: 8080
+      targetPort: {{ .Values.propertyService.port }}

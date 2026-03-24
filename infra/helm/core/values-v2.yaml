@@ -1,0 +1,7 @@
+# Variant-2 overrides — SQS broker, Lambda handles extension logic
+# Queue URLs injected at deploy time via --set in Terraform helm_release.
+
+bookingService:
+  brokerType: sqs
+  # sqsNotificationQueueUrl, sqsInvoiceQueueUrl, sqsHookQueueUrl
+  # set via Terraform: set { name = "bookingService.sqsNotificationQueueUrl", value = ... }

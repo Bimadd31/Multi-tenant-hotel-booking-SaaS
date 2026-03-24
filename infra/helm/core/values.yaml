@@ -1,0 +1,87 @@
+# Default values — overridden by values-v1.yaml or values-v2.yaml
+
+global:
+  imageRegistry: ""        # set at deploy time (ECR URL)
+  imageTag: "latest"
+  db:
+    name: hotel_registry
+    username: hotel
+    password: ""           # set at deploy time
+    port: 5432
+    host: ""               # set at deploy time (RDS hostname)
+
+# ── Service defaults ──────────────────────────────────────────────────────────
+
+tenantService:
+  replicas: 1
+  image: tenant-service
+  port: 8080
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+propertyService:
+  replicas: 1
+  image: property-service
+  port: 8080
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+paymentService:
+  replicas: 1
+  image: payment-service
+  port: 8080
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+bookingService:
+  replicas: 2
+  image: booking-service
+  port: 8080
+  brokerType: rabbitmq         # overridden to "sqs" in values-v2.yaml
+  # SQS-specific (v2 only)
+  sqsNotificationQueueUrl: ""
+  sqsInvoiceQueueUrl: ""
+  sqsHookQueueUrl: ""
+  # RabbitMQ-specific (v1 only)
+  rabbitmqHost: rabbitmq
+  rabbitmqPort: 5672
+  rabbitmqUsername: hotel
+  rabbitmqPassword: hotel
+  resources:
+    requests:
+      cpu: 200m
+      memory: 384Mi
+    limits:
+      cpu: 1000m
+      memory: 768Mi
+
+apiGateway:
+  replicas: 1
+  image: api-gateway
+  port: 8080
+  jwtSecret: "local-dev-secret-change-in-prod-2026"
+  service:
+    type: LoadBalancer
+    port: 80
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi

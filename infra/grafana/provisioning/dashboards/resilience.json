@@ -1,0 +1,64 @@
+{
+  "uid": "resilience",
+  "title": "Resilience — Fault Injection (RQ1)",
+  "tags": ["hotel-booking", "rq1", "resilience"],
+  "timezone": "browser",
+  "refresh": "5s",
+  "schemaVersion": 38,
+  "annotations": {
+    "list": [
+      {
+        "name": "Fault Injected",
+        "datasource": "Prometheus",
+        "enable": true,
+        "iconColor": "red",
+        "expr": "changes(up{job=\"booking-service\"}[1m]) > 0",
+        "titleFormat": "booking-service disruption",
+        "textFormat": "Pod killed (V1) or concurrency=0 (V2)"
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Booking Error Rate (fault injection at T+180s)",
+      "description": "RQ1 resilience: error rate spike and recovery time after fault injection",
+      "type": "timeseries",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "expr": "rate(booking_requests_total{status!=\"confirmed\"}[30s])",
+          "legendFormat": "error rate — {{tenant_id}}"
+        },
+        {
+          "expr": "rate(booking_requests_total{status=\"confirmed\"}[30s])",
+          "legendFormat": "success rate — {{tenant_id}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "booking-service Availability (up/down)",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 10 },
+      "targets": [
+        {
+          "expr": "up{job=\"booking-service\"}",
+          "legendFormat": "booking-service up"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Booking Duration P95 during fault",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 10 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, rate(booking_duration_seconds_bucket[30s]))",
+          "legendFormat": "P95 {{tenant_id}}"
+        }
+      ]
+    }
+  ]
+}

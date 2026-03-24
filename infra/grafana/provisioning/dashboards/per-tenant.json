@@ -1,0 +1,76 @@
+{
+  "uid": "per-tenant",
+  "title": "Per-Tenant Latency (RQ2)",
+  "tags": ["hotel-booking", "rq2"],
+  "timezone": "browser",
+  "refresh": "10s",
+  "schemaVersion": 38,
+  "panels": [
+    {
+      "id": 1,
+      "title": "Booking Duration P95 — tenant-a vs tenant-b vs tenant-c",
+      "description": "RQ2: per-tenant latency delta reveals customization overhead",
+      "type": "timeseries",
+      "gridPos": { "h": 9, "w": 24, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, rate(booking_duration_seconds_bucket{tenant_id=\"tenant-a\"}[1m]))",
+          "legendFormat": "tenant-a (baseline)"
+        },
+        {
+          "expr": "histogram_quantile(0.95, rate(booking_duration_seconds_bucket{tenant_id=\"tenant-b\"}[1m]))",
+          "legendFormat": "tenant-b (branded PDF + SMS)"
+        },
+        {
+          "expr": "histogram_quantile(0.95, rate(booking_duration_seconds_bucket{tenant_id=\"tenant-c\"}[1m]))",
+          "legendFormat": "tenant-c (loyalty + hook)"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Config Resolution Duration P95 — per tenant",
+      "description": "Caffeine cache hit/miss impact on config resolution latency",
+      "type": "timeseries",
+      "gridPos": { "h": 9, "w": 24, "x": 0, "y": 9 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, rate(config_resolution_duration_seconds_bucket{tenant_id=\"tenant-a\"}[1m]))",
+          "legendFormat": "tenant-a"
+        },
+        {
+          "expr": "histogram_quantile(0.95, rate(config_resolution_duration_seconds_bucket{tenant_id=\"tenant-b\"}[1m]))",
+          "legendFormat": "tenant-b"
+        },
+        {
+          "expr": "histogram_quantile(0.95, rate(config_resolution_duration_seconds_bucket{tenant_id=\"tenant-c\"}[1m]))",
+          "legendFormat": "tenant-c"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Booking Throughput — per tenant",
+      "type": "timeseries",
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 18 },
+      "targets": [
+        {
+          "expr": "rate(booking_requests_total{status=\"confirmed\"}[1m])",
+          "legendFormat": "{{tenant_id}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Declined Payments — per tenant",
+      "type": "timeseries",
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 18 },
+      "targets": [
+        {
+          "expr": "rate(booking_requests_total{status=\"payment_declined\"}[1m])",
+          "legendFormat": "{{tenant_id}}"
+        }
+      ]
+    }
+  ]
+}

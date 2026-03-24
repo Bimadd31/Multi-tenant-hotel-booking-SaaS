@@ -1,0 +1,46 @@
+global:
+  scrape_interval:     15s
+  evaluation_interval: 15s
+
+scrape_configs:
+
+  - job_name: api-gateway
+    static_configs:
+      - targets: ['api-gateway:8080']
+    metrics_path: /actuator/prometheus
+
+  - job_name: booking-service
+    static_configs:
+      - targets: ['booking-service:8080']
+    metrics_path: /actuator/prometheus
+
+  - job_name: property-service
+    static_configs:
+      - targets: ['property-service:8080']
+    metrics_path: /actuator/prometheus
+
+  - job_name: payment-service
+    static_configs:
+      - targets: ['payment-service:8080']
+    metrics_path: /actuator/prometheus
+
+  - job_name: tenant-service
+    static_configs:
+      - targets: ['tenant-service:8080']
+    metrics_path: /actuator/prometheus
+
+  # V1 only — absent in V2 stack (scrape fails gracefully)
+  - job_name: notification-service
+    static_configs:
+      - targets: ['notification-service:8080']
+    metrics_path: /actuator/prometheus
+
+  - job_name: invoice-service
+    static_configs:
+      - targets: ['invoice-service:8080']
+    metrics_path: /actuator/prometheus
+
+  - job_name: customization-hook-service
+    static_configs:
+      - targets: ['customization-hook-service:8080']
+    metrics_path: /actuator/prometheus
