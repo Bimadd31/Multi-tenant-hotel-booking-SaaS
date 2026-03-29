@@ -1,0 +1,211 @@
+# V2 standalone stack — EKS core + Lambda extensions (local simulation)
+#
+# Differences from V1 (docker-compose.yml):
+#   - No rabbitmq container
+#   - No notification/invoice/customization-hook containers
+#     (replaced by Lambda functions in AWS; simulated via LocalStack Lambda locally)
+#   - booking-service: BROKER_TYPE=sqs, SQS queue URLs pointing to LocalStack
+#   - localstack: both S3 and SQS enabled; init script creates all queues + bucket
+#
+# Usage:
+#   V1: docker compose up -d
+#   V2: docker compose -f docker-compose.v2.yml up -d
+
+services:
+
+  # ── Persistence ────────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB:       hotel_registry
+      POSTGRES_USER:     hotel
+      POSTGRES_PASSWORD: hotel
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hotel -d hotel_registry"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ── One-off seed job ──────────────────────────────────────────────────────
+  # Runs init-tenant-schemas.sh once (idempotent) to:
+  #   • seed tenant_registry with tenant rows + config
+  #   • create per-tenant schemas (tenant_a/b/c) and run V001–V003
+  #   • insert 10 rooms per schema
+  # Core services depend on this completing successfully before they start.
+  db-seed:
+    image: postgres:16-alpine
+    volumes:
+      - ./db:/db
+    entrypoint: ["sh", "/db/seeds/init-tenant-schemas.sh"]
+    environment:
+      POSTGRES_HOST:     postgres
+      POSTGRES_USER:     hotel
+      POSTGRES_PASSWORD: hotel
+      POSTGRES_DB:       hotel_registry
+    depends_on:
+      postgres:
+        condition: service_healthy
+      tenant-service:
+        condition: service_healthy
+
+  # ── LocalStack — S3 + SQS (V2 uses both) ───────────────────────────────────
+  localstack:
+    image: localstack/localstack:3.7
+    environment:
+      SERVICES:           s3,sqs
+      DEFAULT_REGION:     eu-north-1
+      AWS_DEFAULT_REGION: eu-north-1
+    ports:
+      - "4566:4566"
+    volumes:
+      - ./infra/localstack/init:/etc/localstack/init/ready.d
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:4566/_localstack/health | grep '\"s3\": \"running\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+
+  # ── Core services (identical to V1) ────────────────────────────────────────
+  tenant-service:
+    build: ./services/tenant-service
+    environment:
+      SPRING_DATASOURCE_URL:      jdbc:postgresql://postgres:5432/hotel_registry
+      SPRING_DATASOURCE_USERNAME: hotel
+      SPRING_DATASOURCE_PASSWORD: hotel
+      SPRING_FLYWAY_SCHEMAS:      tenant_registry
+    ports:
+      - "8081:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+
+  property-service:
+    build: ./services/property-service
+    environment:
+      SPRING_DATASOURCE_URL:      jdbc:postgresql://postgres:5432/hotel_registry
+      SPRING_DATASOURCE_USERNAME: hotel
+      SPRING_DATASOURCE_PASSWORD: hotel
+    ports:
+      - "8082:8080"
+    depends_on:
+      db-seed:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+  payment-service:
+    build: ./services/payment-service
+    environment:
+      SPRING_DATASOURCE_URL:      jdbc:postgresql://postgres:5432/hotel_registry
+      SPRING_DATASOURCE_USERNAME: hotel
+      SPRING_DATASOURCE_PASSWORD: hotel
+    ports:
+      - "8083:8080"
+    depends_on:
+      db-seed:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+  # ── Booking service — V2: SQS broker ───────────────────────────────────────
+  booking-service:
+    build: ./services/booking-service
+    environment:
+      SPRING_DATASOURCE_URL:      jdbc:postgresql://postgres:5432/hotel_registry
+      SPRING_DATASOURCE_USERNAME: hotel
+      SPRING_DATASOURCE_PASSWORD: hotel
+      BROKER_TYPE:                sqs
+      # Exclude RabbitMQ autoconfiguration — no rabbitmq in V2
+      SPRING_AUTOCONFIGURE_EXCLUDE: org.springframework.boot.autoconfigure.amqp.RabbitAutoConfiguration
+      AWS_REGION:                 eu-north-1
+      AWS_ENDPOINT_OVERRIDE:      http://localstack:4566
+      AWS_ACCESS_KEY_ID:          test
+      AWS_SECRET_ACCESS_KEY:      test
+      SQS_NOTIFICATION_QUEUE_URL: http://localstack:4566/000000000000/notification-queue
+      SQS_INVOICE_QUEUE_URL:      http://localstack:4566/000000000000/invoice-queue
+      SQS_HOOK_QUEUE_URL:         http://localstack:4566/000000000000/hook-queue
+      TENANT_SERVICE_URL:         http://tenant-service:8080
+      PROPERTY_SERVICE_URL:       http://property-service:8080
+      PAYMENT_SERVICE_URL:        http://payment-service:8080
+    ports:
+      - "8084:8080"
+    depends_on:
+      db-seed:
+        condition: service_completed_successfully
+      localstack:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+  api-gateway:
+    build: ./services/api-gateway
+    environment:
+      JWT_SECRET:          local-dev-secret-change-in-prod-2026
+      BOOKING_SERVICE_URL: http://booking-service:8080
+      PROPERTY_SERVICE_URL: http://property-service:8080
+      TENANT_SERVICE_URL:  http://tenant-service:8080
+    ports:
+      - "8080:8080"
+    depends_on:
+      booking-service:
+        condition: service_healthy
+      property-service:
+        condition: service_healthy
+      tenant-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+  # ── Observability ────────────────────────────────────────────────────────────
+  prometheus:
+    image: prom/prometheus:v2.55.0
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    depends_on:
+      - booking-service
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_PATHS_PROVISIONING:      /etc/grafana/provisioning
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana_data:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+
+volumes:
+  postgres_data:
+  grafana_data:
