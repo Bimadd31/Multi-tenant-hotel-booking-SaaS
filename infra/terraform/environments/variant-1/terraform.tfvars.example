@@ -1,0 +1,8 @@
+# Copy to terraform.tfvars and fill in real values.
+# terraform.tfvars is gitignored — never commit secrets.
+
+project      = "hotel-saas"
+region       = "eu-north-1"
+db_password  = "CHANGE_ME"
+ecr_registry = "123456789012.dkr.ecr.eu-north-1.amazonaws.com"
+image_tag    = "latest"
