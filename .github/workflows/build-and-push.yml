@@ -1,0 +1,95 @@
+name: Build & Push
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  AWS_REGION:   eu-north-1
+  ECR_REGISTRY: ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.eu-north-1.amazonaws.com
+
+jobs:
+  build:
+    name: Gradle build + Docker push
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write   # for OIDC-based AWS auth
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: temurin
+          cache: gradle
+
+      - name: Build all services (standard + shadow JARs)
+        working-directory: hotel-booking-saas
+        run: ./gradlew build shadowJar -x test --parallel
+
+      - name: Run tests
+        working-directory: hotel-booking-saas
+        run: ./gradlew test --parallel
+
+      - name: Configure AWS credentials (OIDC)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_CI_ROLE_ARN }}
+          aws-region:     ${{ env.AWS_REGION }}
+
+      - name: Login to ECR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build & push Docker images
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        working-directory: hotel-booking-saas
+        run: |
+          IMAGE_TAG="${GITHUB_SHA::8}"
+          SERVICES=(
+            tenant-service
+            property-service
+            payment-service
+            booking-service
+            notification-service
+            invoice-service
+            customization-hook-service
+            api-gateway
+          )
+          for SVC in "${SERVICES[@]}"; do
+            docker build \
+              -t "$ECR_REGISTRY/$SVC:$IMAGE_TAG" \
+              -t "$ECR_REGISTRY/$SVC:latest" \
+              "services/$SVC"
+            docker push "$ECR_REGISTRY/$SVC:$IMAGE_TAG"
+            docker push "$ECR_REGISTRY/$SVC:latest"
+          done
+          echo "IMAGE_TAG=$IMAGE_TAG" >> $GITHUB_ENV
+
+      - name: Upload Lambda shadow JARs to S3
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        working-directory: hotel-booking-saas
+        run: |
+          IMAGE_TAG="${GITHUB_SHA::8}"
+          LAMBDA_BUCKET="${{ secrets.LAMBDA_JAR_S3_BUCKET }}"
+          KEY_PREFIX="lambda-jars/${IMAGE_TAG}"
+          for SVC in notification-service invoice-service customization-hook-service; do
+            JAR=$(ls "services/$SVC/build/libs/*-aws.jar" 2>/dev/null | head -1)
+            if [ -n "$JAR" ]; then
+              aws s3 cp "$JAR" \
+                "s3://${LAMBDA_BUCKET}/${KEY_PREFIX}/$(basename "$SVC")-aws.jar"
+              # Also update the "latest" pointer
+              aws s3 cp "$JAR" \
+                "s3://${LAMBDA_BUCKET}/lambda-jars/latest/$(basename "$SVC")-aws.jar"
+            fi
+          done
+
+      - name: Output image tag
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: echo "Built and pushed image tag ${{ env.IMAGE_TAG }}"
