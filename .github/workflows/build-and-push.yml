@@ -29,11 +29,9 @@ jobs:
           cache: gradle
 
       - name: Build all services (standard + shadow JARs)
-        working-directory: hotel-booking-saas
         run: ./gradlew build shadowJar -x test --parallel
 
       - name: Run tests
-        working-directory: hotel-booking-saas
         run: ./gradlew test --parallel
 
       - name: Configure AWS credentials (OIDC)
@@ -49,7 +47,6 @@ jobs:
 
       - name: Build & push Docker images
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        working-directory: hotel-booking-saas
         run: |
           IMAGE_TAG="${GITHUB_SHA::8}"
           SERVICES=(
@@ -74,7 +71,6 @@ jobs:
 
       - name: Upload Lambda shadow JARs to S3
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        working-directory: hotel-booking-saas
         run: |
           IMAGE_TAG="${GITHUB_SHA::8}"
           LAMBDA_BUCKET="${{ secrets.LAMBDA_JAR_S3_BUCKET }}"
