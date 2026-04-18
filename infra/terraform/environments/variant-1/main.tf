@@ -46,11 +46,12 @@ provider "aws" {
 # ── Base (VPC, RDS, S3) ───────────────────────────────────────────────────────
 
 module "base" {
-  source      = "../../modules/base"
-  project     = var.project
-  region      = var.region
-  variant     = "v1"
-  db_password = var.db_password
+  source                 = "../../modules/base"
+  project                = var.project
+  region                 = var.region
+  variant                = "v1"
+  db_password            = var.db_password
+  grafana_admin_password = var.grafana_admin_password
 }
 
 # ── EKS Cluster ───────────────────────────────────────────────────────────────
@@ -100,8 +101,10 @@ module "variant1" {
   cluster_name     = module.eks.cluster_name
   cluster_endpoint = module.eks.cluster_endpoint
   cluster_ca       = module.eks.cluster_ca
-  ecr_registry     = var.ecr_registry
-  image_tag        = var.image_tag
-  rds_endpoint     = module.base.rds_endpoint
-  rds_password     = var.db_password
+  ecr_registry      = var.ecr_registry
+  image_tag         = var.image_tag
+  rds_endpoint      = module.base.rds_endpoint
+  rds_password      = var.db_password
+  rabbitmq_password = var.rabbitmq_password
+  jwt_secret        = var.jwt_secret
 }

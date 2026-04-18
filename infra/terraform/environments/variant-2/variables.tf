@@ -33,3 +33,13 @@ variable "lambda_jar_s3_key_prefix" {
   type        = string
   default     = "lambda-jars/latest"
 }
+
+variable "grafana_admin_password" {
+  type      = string
+  sensitive = true
+}
+
+variable "jwt_secret" {
+  type      = string
+  sensitive = true
+}

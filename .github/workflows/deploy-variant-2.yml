@@ -62,6 +62,8 @@ jobs:
           TF_VAR_image_tag:                ${{ github.event.inputs.image_tag }}
           TF_VAR_lambda_jar_s3_bucket:     ${{ secrets.LAMBDA_JAR_S3_BUCKET }}
           TF_VAR_lambda_jar_s3_key_prefix: ${{ github.event.inputs.lambda_jar_key_prefix }}
+          TF_VAR_grafana_admin_password:   ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
+          TF_VAR_jwt_secret:               ${{ secrets.JWT_SECRET }}
         run: terraform plan -out=tfplan -input=false
 
       - name: Terraform Apply
@@ -73,6 +75,8 @@ jobs:
           TF_VAR_image_tag:                ${{ github.event.inputs.image_tag }}
           TF_VAR_lambda_jar_s3_bucket:     ${{ secrets.LAMBDA_JAR_S3_BUCKET }}
           TF_VAR_lambda_jar_s3_key_prefix: ${{ github.event.inputs.lambda_jar_key_prefix }}
+          TF_VAR_grafana_admin_password:   ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
+          TF_VAR_jwt_secret:               ${{ secrets.JWT_SECRET }}
         run: terraform apply -auto-approve tfplan
 
       - name: Terraform Destroy
@@ -84,6 +88,8 @@ jobs:
           TF_VAR_image_tag:                ${{ github.event.inputs.image_tag }}
           TF_VAR_lambda_jar_s3_bucket:     ${{ secrets.LAMBDA_JAR_S3_BUCKET }}
           TF_VAR_lambda_jar_s3_key_prefix: ${{ github.event.inputs.lambda_jar_key_prefix }}
+          TF_VAR_grafana_admin_password:   ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
+          TF_VAR_jwt_secret:               ${{ secrets.JWT_SECRET }}
         run: terraform destroy -auto-approve -input=false
 
       - name: Update kubeconfig

@@ -222,7 +222,7 @@ resource "helm_release" "kube_prometheus" {
 
   set {
     name  = "grafana.adminPassword"
-    value = "admin"
+    value = var.grafana_admin_password
   }
 
   set {

@@ -46,11 +46,12 @@ provider "aws" {
 # ── Base (VPC, RDS, S3) ───────────────────────────────────────────────────────
 
 module "base" {
-  source      = "../../modules/base"
-  project     = var.project
-  region      = var.region
-  variant     = "v2"
-  db_password = var.db_password
+  source                 = "../../modules/base"
+  project                = var.project
+  region                 = var.region
+  variant                = "v2"
+  db_password            = var.db_password
+  grafana_admin_password = var.grafana_admin_password
 }
 
 # ── EKS Cluster ───────────────────────────────────────────────────────────────
@@ -108,4 +109,5 @@ module "variant2" {
   oidc_provider_url        = module.eks.oidc_provider_url
   lambda_jar_s3_bucket     = var.lambda_jar_s3_bucket
   lambda_jar_s3_key_prefix = var.lambda_jar_s3_key_prefix
+  jwt_secret               = var.jwt_secret
 }

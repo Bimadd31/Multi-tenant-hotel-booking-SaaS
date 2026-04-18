@@ -67,3 +67,9 @@ variable "variant" {
     error_message = "variant must be 'v1' or 'v2'."
   }
 }
+
+variable "grafana_admin_password" {
+  description = "Grafana admin password for kube-prometheus-stack"
+  type        = string
+  sensitive   = true
+}

@@ -354,6 +354,10 @@ resource "helm_release" "core" {
     value = var.rds_password
   }
   set {
+    name  = "apiGateway.jwtSecret"
+    value = var.jwt_secret
+  }
+  set {
     name  = "bookingService.sqsNotificationQueueUrl"
     value = aws_sqs_queue.notification.url
   }

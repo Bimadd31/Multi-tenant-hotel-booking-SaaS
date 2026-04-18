@@ -50,11 +50,11 @@ resource "helm_release" "rabbitmq" {
 
   set {
     name  = "auth.username"
-    value = "hotel"
+    value = var.rabbitmq_username
   }
   set {
     name  = "auth.password"
-    value = "hotel"
+    value = var.rabbitmq_password
   }
   set {
     name  = "persistence.enabled"
@@ -105,6 +105,10 @@ resource "helm_release" "core" {
   set {
     name  = "global.db.password"
     value = var.rds_password
+  }
+  set {
+    name  = "apiGateway.jwtSecret"
+    value = var.jwt_secret
   }
 
   depends_on = [helm_release.rabbitmq]

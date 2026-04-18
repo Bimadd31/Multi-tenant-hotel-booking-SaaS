@@ -78,3 +78,9 @@ variable "lambda_jar_s3_key_prefix" {
   type        = string
   default     = "lambda-jars/latest"
 }
+
+variable "jwt_secret" {
+  description = "HS256 secret used by the API gateway to verify JWTs"
+  type        = string
+  sensitive   = true
+}
