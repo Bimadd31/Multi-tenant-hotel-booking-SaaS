@@ -64,3 +64,4 @@ tests/k6/results/
 # Logs
 *.log
 logs/
+README.md

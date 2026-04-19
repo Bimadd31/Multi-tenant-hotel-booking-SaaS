@@ -34,7 +34,7 @@ variable "rds_sg_id" {
 variable "node_instance_type" {
   description = "EC2 instance type for managed node group"
   type        = string
-  default     = "t3.medium"
+  default     = ["t3.medium", "t3.large", "t3.xlarge"]
 }
 
 variable "node_desired_size" {
@@ -44,12 +44,12 @@ variable "node_desired_size" {
 
 variable "node_min_size" {
   type    = number
-  default = 1
+  default = 2
 }
 
 variable "node_max_size" {
   type    = number
-  default = 8
+  default = 4
 }
 
 variable "kubernetes_version" {
