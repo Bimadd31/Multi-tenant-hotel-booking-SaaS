@@ -1,5 +1,5 @@
 ###############################################################################
-# EKS cluster module — EKS 1.31, 2×t3.medium managed node group, IRSA,
+# EKS cluster module — EKS 1.32, Spot node group (t3.medium/large/xlarge), IRSA,
 # cluster-autoscaler Helm chart.
 ###############################################################################
 
