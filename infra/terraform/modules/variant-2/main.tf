@@ -346,6 +346,10 @@ resource "helm_release" "core" {
     value = var.image_tag
   }
   set {
+    name  = "global.awsRegion"
+    value = var.region
+  }
+  set {
     name  = "global.db.host"
     value = split(":", var.rds_endpoint)[0]
   }

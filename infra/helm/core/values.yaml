@@ -3,6 +3,7 @@
 global:
   imageRegistry: ""        # set at deploy time (ECR URL)
   imageTag: "latest"
+  awsRegion: "eu-west-1"  # overridden by Terraform via TF_VAR_region
   db:
     name: hotel_registry
     username: hotel

@@ -37,8 +37,8 @@ services:
     image: localstack/localstack:3.7
     environment:
       SERVICES:           s3,sqs
-      DEFAULT_REGION:     eu-north-1
-      AWS_DEFAULT_REGION: eu-north-1
+      DEFAULT_REGION:     ${AWS_REGION:-eu-west-1}
+      AWS_DEFAULT_REGION: ${AWS_REGION:-eu-west-1}
     ports:
       - "4566:4566"
     volumes:
@@ -207,7 +207,7 @@ services:
       AWS_ENDPOINT_OVERRIDE:    http://localstack:4566
       AWS_ACCESS_KEY_ID:        test
       AWS_SECRET_ACCESS_KEY:    test
-      AWS_REGION:               eu-north-1
+      AWS_REGION:               ${AWS_REGION:-eu-west-1}
       S3_BUCKET:                invoices-local
     ports:
       - "8086:8080"

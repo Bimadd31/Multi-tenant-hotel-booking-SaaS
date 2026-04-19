@@ -35,7 +35,7 @@ invoiceService:
   rabbitmqPassword: hotel
   tenantServiceUrl: "http://tenant-service:8080"
   s3BucketName: ""          # set by Terraform: invoices_bucket_name
-  awsRegion: "eu-north-1"
+  awsRegion: "eu-west-1"
   resources:
     requests:
       cpu: 200m

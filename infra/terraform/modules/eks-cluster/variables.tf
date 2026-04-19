@@ -13,7 +13,7 @@ variable "variant" {
 
 variable "region" {
   type    = string
-  default = "eu-north-1"
+  default = "eu-west-1"
 }
 
 variable "vpc_id" {

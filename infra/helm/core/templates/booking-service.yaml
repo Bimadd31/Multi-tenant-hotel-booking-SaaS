@@ -47,7 +47,7 @@ spec:
             {{- end }}
             {{- if eq .Values.bookingService.brokerType "sqs" }}
             - name: AWS_REGION
-              value: "eu-north-1"
+              value: "{{ .Values.global.awsRegion }}"
             - name: SQS_NOTIFICATION_QUEUE_URL
               value: "{{ .Values.bookingService.sqsNotificationQueueUrl }}"
             - name: SQS_INVOICE_QUEUE_URL

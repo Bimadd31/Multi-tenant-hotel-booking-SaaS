@@ -57,8 +57,8 @@ services:
     image: localstack/localstack:3.7
     environment:
       SERVICES:           s3,sqs
-      DEFAULT_REGION:     eu-north-1
-      AWS_DEFAULT_REGION: eu-north-1
+      DEFAULT_REGION:     ${AWS_REGION:-eu-west-1}
+      AWS_DEFAULT_REGION: ${AWS_REGION:-eu-west-1}
     ports:
       - "4566:4566"
     volumes:
@@ -136,7 +136,7 @@ services:
       BROKER_TYPE:                sqs
       # Exclude RabbitMQ autoconfiguration — no rabbitmq in V2
       SPRING_AUTOCONFIGURE_EXCLUDE: org.springframework.boot.autoconfigure.amqp.RabbitAutoConfiguration
-      AWS_REGION:                 eu-north-1
+      AWS_REGION:                 ${AWS_REGION:-eu-west-1}
       AWS_ENDPOINT_OVERRIDE:      http://localstack:4566
       AWS_ACCESS_KEY_ID:          test
       AWS_SECRET_ACCESS_KEY:      test

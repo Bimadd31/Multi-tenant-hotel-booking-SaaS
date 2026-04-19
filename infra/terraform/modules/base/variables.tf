@@ -7,7 +7,7 @@ variable "project" {
 variable "region" {
   description = "AWS region"
   type        = string
-  default     = "eu-north-1"
+  default     = "eu-west-1"
 }
 
 variable "vpc_cidr" {
@@ -31,7 +31,7 @@ variable "public_subnet_cidrs" {
 variable "availability_zones" {
   description = "AZs to spread subnets across"
   type        = list(string)
-  default     = ["eu-north-1a", "eu-north-1b", "eu-north-1c"]
+  default     = ["eu-west-1a", "eu-west-1b", "eu-west-1c"]
 }
 
 variable "db_instance_class" {

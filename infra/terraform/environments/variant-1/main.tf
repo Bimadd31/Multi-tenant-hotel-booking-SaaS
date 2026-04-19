@@ -27,7 +27,7 @@ terraform {
   backend "s3" {
     bucket         = "hotel-saas-tfstate"
     key            = "variant-1/terraform.tfstate"
-    region         = "eu-north-1"
+    region         = "eu-west-1"
     encrypt        = true
     dynamodb_table = "hotel-saas-tfstate-lock"
   }

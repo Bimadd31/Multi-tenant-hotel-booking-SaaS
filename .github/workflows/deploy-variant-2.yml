@@ -19,9 +19,9 @@ on:
         options: [apply, destroy, plan]
 
 env:
-  AWS_REGION:       eu-north-1
+  AWS_REGION:       ${{ vars.AWS_REGION }}
   TF_WORKING_DIR:   infra/terraform/environments/variant-2
-  ECR_REGISTRY:     ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.eu-north-1.amazonaws.com
+  ECR_REGISTRY:     ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.${{ vars.AWS_REGION }}.amazonaws.com
 
 jobs:
   terraform:
@@ -57,6 +57,7 @@ jobs:
       - name: Terraform Plan
         working-directory: ${{ env.TF_WORKING_DIR }}
         env:
+          TF_VAR_region:                   ${{ vars.AWS_REGION }}
           TF_VAR_db_password:              ${{ secrets.DB_PASSWORD }}
           TF_VAR_ecr_registry:             ${{ env.ECR_REGISTRY }}
           TF_VAR_image_tag:                ${{ github.event.inputs.image_tag }}
@@ -70,6 +71,7 @@ jobs:
         if: github.event.inputs.terraform_action == 'apply'
         working-directory: ${{ env.TF_WORKING_DIR }}
         env:
+          TF_VAR_region:                   ${{ vars.AWS_REGION }}
           TF_VAR_db_password:              ${{ secrets.DB_PASSWORD }}
           TF_VAR_ecr_registry:             ${{ env.ECR_REGISTRY }}
           TF_VAR_image_tag:                ${{ github.event.inputs.image_tag }}
@@ -83,6 +85,7 @@ jobs:
         if: github.event.inputs.terraform_action == 'destroy'
         working-directory: ${{ env.TF_WORKING_DIR }}
         env:
+          TF_VAR_region:                   ${{ vars.AWS_REGION }}
           TF_VAR_db_password:              ${{ secrets.DB_PASSWORD }}
           TF_VAR_ecr_registry:             ${{ env.ECR_REGISTRY }}
           TF_VAR_image_tag:                ${{ github.event.inputs.image_tag }}
