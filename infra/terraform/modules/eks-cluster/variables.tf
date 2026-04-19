@@ -37,6 +37,12 @@ variable "node_instance_type" {
   default     = ["t3.medium", "t3.large", "t3.xlarge"]
 }
 
+variable "node_group_subnet_ids" {
+  description = "Subnet IDs for node group — restrict to AZs with Spot availability"
+  type        = list(string)
+  default     = []
+}
+
 variable "node_desired_size" {
   type    = number
   default = 2
