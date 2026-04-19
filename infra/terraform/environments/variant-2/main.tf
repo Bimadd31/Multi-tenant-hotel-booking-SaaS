@@ -25,7 +25,7 @@ terraform {
   }
 
   backend "s3" {
-    bucket         = "hotel-saas-tfstate"
+    bucket         = "hotel-saas-tfstate-593970663073-euwest-1"
     key            = "variant-2/terraform.tfstate"
     region         = "eu-west-1"
     encrypt        = true

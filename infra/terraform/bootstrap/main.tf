@@ -20,7 +20,7 @@ provider "aws" {
 }
 
 resource "aws_s3_bucket" "tfstate" {
-  bucket        = "hotel-saas-tfstate"
+  bucket        = "hotel-saas-tfstate-593970663073-euwest-1"
   force_destroy = false
 
   tags = {
@@ -71,7 +71,7 @@ resource "aws_dynamodb_table" "tfstate_lock" {
 
 # Separate S3 bucket for Lambda JARs (variant-2 only)
 resource "aws_s3_bucket" "lambda_jars" {
-  bucket        = "hotel-saas-lambda-jars"
+  bucket        = "hotel-saas-lambda-jars-593970663073-euwest-1"
   force_destroy = true
 
   tags = {
