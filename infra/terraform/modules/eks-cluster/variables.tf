@@ -32,8 +32,8 @@ variable "rds_sg_id" {
 }
 
 variable "node_instance_type" {
-  description = "EC2 instance type for managed node group"
-  type        = string
+  description = "EC2 instance types for Spot managed node group"
+  type        = list(string)
   default     = ["t3.medium", "t3.large", "t3.xlarge"]
 }
 
