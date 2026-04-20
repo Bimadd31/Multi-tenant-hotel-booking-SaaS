@@ -266,6 +266,7 @@ resource "helm_release" "cluster_autoscaler" {
   chart            = "cluster-autoscaler"
   version          = "9.37.0"
   namespace        = "kube-system"
+  timeout          = 600
 
   set {
     name  = "autoDiscovery.clusterName"
