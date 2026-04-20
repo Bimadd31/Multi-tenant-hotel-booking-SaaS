@@ -248,6 +248,50 @@ resource "helm_release" "kube_prometheus" {
     name  = "grafana.sidecar.dashboards.searchNamespace"
     value = "ALL"
   }
+
+  set {
+    name  = "grafana.sidecar.datasources.enabled"
+    value = "true"
+  }
+  set {
+    name  = "grafana.sidecar.datasources.label"
+    value = "grafana_datasource"
+  }
+  set {
+    name  = "grafana.sidecar.datasources.searchNamespace"
+    value = "ALL"
+  }
+}
+
+# ── Grafana datasource — Prometheus ──────────────────────────────────────────
+# Explicit ConfigMap so the datasource survives helm upgrades and pod restarts.
+# The grafana-sc-datasources sidecar watches for label grafana_datasource="1".
+
+resource "kubernetes_config_map" "grafana_datasource" {
+  metadata {
+    name      = "grafana-datasource-prometheus"
+    namespace = "monitoring"
+    labels = {
+      grafana_datasource = "1"
+    }
+  }
+
+  data = {
+    "prometheus.yaml" = yamlencode({
+      apiVersion = 1
+      datasources = [{
+        name      = "Prometheus"
+        type      = "prometheus"
+        access    = "proxy"
+        url       = "http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090"
+        isDefault = true
+        editable  = false
+        uid       = "prometheus"
+      }]
+    })
+  }
+
+  depends_on = [helm_release.kube_prometheus]
 }
 
 # ── Grafana dashboards ────────────────────────────────────────────────────────
