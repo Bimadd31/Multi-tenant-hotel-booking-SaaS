@@ -57,5 +57,6 @@ spec:
   selector:
     app: api-gateway
   ports:
-    - port: {{ .Values.apiGateway.service.port }}
+    - name: http
+      port: {{ .Values.apiGateway.service.port }}
       targetPort: {{ .Values.apiGateway.port }}

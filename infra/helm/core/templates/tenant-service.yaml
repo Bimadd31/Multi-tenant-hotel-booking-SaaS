@@ -51,5 +51,6 @@ spec:
   selector:
     app: tenant-service
   ports:
-    - port: 8080
+    - name: http
+      port: 8080
       targetPort: {{ .Values.tenantService.port }}

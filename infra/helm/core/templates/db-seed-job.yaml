@@ -1,0 +1,57 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: db-seed-scripts
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-weight: "-1"
+    helm.sh/hook-delete-policy: before-hook-creation
+data:
+  init-tenant-schemas.sh: {{ .Files.Get "db/seeds/init-tenant-schemas.sh" | quote }}
+  seed_registry.sql: {{ .Files.Get "db/seeds/seed_registry.sql" | quote }}
+  seed_rooms.sql: {{ .Files.Get "db/seeds/seed_rooms.sql" | quote }}
+  V001__create_rooms.sql: {{ .Files.Get "db/migration/tenant/V001__create_rooms.sql" | quote }}
+  V002__create_bookings.sql: {{ .Files.Get "db/migration/tenant/V002__create_bookings.sql" | quote }}
+  V003__create_payments.sql: {{ .Files.Get "db/migration/tenant/V003__create_payments.sql" | quote }}
+  V004__create_guests.sql: {{ .Files.Get "db/migration/tenant/V004__create_guests.sql" | quote }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: db-seed
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-weight: "0"
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  ttlSecondsAfterFinished: 300
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: db-seed
+          image: postgres:16
+          command: ["/bin/sh", "/scripts/init-tenant-schemas.sh"]
+          env:
+            - name: POSTGRES_HOST
+              value: {{ .Values.global.db.host | quote }}
+            - name: POSTGRES_USER
+              value: {{ .Values.global.db.username | quote }}
+            - name: POSTGRES_DB
+              value: {{ .Values.global.db.name | quote }}
+            - name: POSTGRES_PASSWORD
+              value: {{ .Values.global.db.password | quote }}
+          volumeMounts:
+            - name: scripts
+              mountPath: /scripts
+            - name: scripts
+              mountPath: /db/seeds
+            - name: scripts
+              mountPath: /db/migration/tenant
+      volumes:
+        - name: scripts
+          configMap:
+            name: db-seed-scripts
+            defaultMode: 0755

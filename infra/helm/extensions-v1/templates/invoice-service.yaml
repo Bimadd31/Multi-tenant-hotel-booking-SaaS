@@ -49,3 +49,17 @@ spec:
               port: {{ .Values.invoiceService.port }}
             initialDelaySeconds: 20
             periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: invoice-service
+  labels:
+    app.kubernetes.io/managed-by: Helm
+spec:
+  selector:
+    app: invoice-service
+  ports:
+    - name: http
+      port: 8080
+      targetPort: {{ .Values.invoiceService.port }}
