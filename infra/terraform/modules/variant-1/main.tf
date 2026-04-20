@@ -45,7 +45,7 @@ resource "helm_release" "rabbitmq" {
   name             = "rabbitmq"
   repository       = "https://charts.bitnami.com/bitnami"
   chart            = "rabbitmq"
-  version          = "14.6.6"
+  version          = "16.0.14"
   namespace        = kubernetes_namespace.hotel.metadata[0].name
   timeout         = 1800
   wait            = false

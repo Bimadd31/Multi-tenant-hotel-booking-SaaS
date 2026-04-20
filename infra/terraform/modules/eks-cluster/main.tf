@@ -277,6 +277,10 @@ resource "helm_release" "cluster_autoscaler" {
     value = var.region
   }
   set {
+    name  = "rbac.serviceAccount.name"
+    value = "cluster-autoscaler"
+  }
+  set {
     name  = "rbac.serviceAccount.annotations.eks\\.amazonaws\\.com/role-arn"
     value = aws_iam_role.autoscaler.arn
   }
