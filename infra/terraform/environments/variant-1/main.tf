@@ -64,13 +64,6 @@ module "eks" {
   vpc_id             = module.base.vpc_id
   private_subnet_ids = module.base.private_subnet_ids
   rds_sg_id          = module.base.rds_sg_id
-
-  # Restrict to AZs where Spot is confirmed available
-
-  node_group_subnet_ids = [
-    "subnet-021afd25473495674",  # eu-west-1c
-    "subnet-06c70abeff7a5d7de",  # eu-west-1b
-  ]
 }
 
 provider "helm" {
