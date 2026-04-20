@@ -47,11 +47,11 @@ resource "helm_release" "rabbitmq" {
   chart            = "rabbitmq"
   version          = "14.6.6"
   namespace        = kubernetes_namespace.hotel.metadata[0].name
-  timeout = 600
-  wait             = true
-  wait_for_jobs    = true
-  atomic           = true
-  cleanup_on_fail  = true
+  timeout         = 1800
+  wait            = false
+  wait_for_jobs   = false
+  atomic          = false
+  cleanup_on_fail = false
 
   set {
     name  = "auth.username"
