@@ -42,10 +42,10 @@ resource "kubernetes_namespace" "hotel" {
 # ── RabbitMQ (Bitnami chart) ──────────────────────────────────────────────────
 
 resource "helm_release" "rabbitmq" {
-  name             = "rabbitmq"
-  repository       = "https://charts.bitnami.com/bitnami"
-  chart            = "rabbitmq"
-  version          = "16.0.14"
+  name       = "rabbitmq"
+  repository = "oci://registry-1.docker.io/bitnamicharts"
+  chart      = "rabbitmq"
+  version    = "16.0.14"
   namespace        = kubernetes_namespace.hotel.metadata[0].name
   timeout         = 1800
   wait            = false
