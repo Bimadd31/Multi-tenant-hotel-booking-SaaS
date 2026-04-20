@@ -39,44 +39,75 @@ resource "kubernetes_namespace" "hotel" {
   }
 }
 
-# ── RabbitMQ (Bitnami chart) ──────────────────────────────────────────────────
+# ── RabbitMQ (official image — Bitnami images removed from Docker Hub) ────────
 
-resource "helm_release" "rabbitmq" {
-  name       = "rabbitmq"
-  repository = "oci://registry-1.docker.io/bitnamicharts"
-  chart      = "rabbitmq"
-  version    = "16.0.14"
-  namespace        = kubernetes_namespace.hotel.metadata[0].name
-  timeout         = 1800
-  wait            = false
-  wait_for_jobs   = false
-  atomic          = false
-  cleanup_on_fail = false
+resource "kubernetes_stateful_set" "rabbitmq" {
+  metadata {
+    name      = "rabbitmq"
+    namespace = kubernetes_namespace.hotel.metadata[0].name
+  }
 
-  set {
-    name  = "auth.username"
-    value = var.rabbitmq_username
+  spec {
+    service_name = "rabbitmq"
+    replicas     = 1
+
+    selector {
+      match_labels = { app = "rabbitmq" }
+    }
+
+    template {
+      metadata {
+        labels = { app = "rabbitmq" }
+      }
+
+      spec {
+        container {
+          name  = "rabbitmq"
+          image = "rabbitmq:3.13-management"
+
+          env {
+            name  = "RABBITMQ_DEFAULT_USER"
+            value = var.rabbitmq_username
+          }
+          env {
+            name  = "RABBITMQ_DEFAULT_PASS"
+            value = var.rabbitmq_password
+          }
+
+          port { container_port = 5672 }
+          port { container_port = 15672 }
+          port { container_port = 15692 }
+        }
+      }
+    }
   }
-  set {
-    name  = "auth.password"
-    value = var.rabbitmq_password
+}
+
+resource "kubernetes_service" "rabbitmq" {
+  metadata {
+    name      = "rabbitmq"
+    namespace = kubernetes_namespace.hotel.metadata[0].name
   }
-  set {
-    name  = "persistence.enabled"
-    value = "false"
-  }
-  set {
-    name  = "replicaCount"
-    value = "1"
-  }
-  set {
-    name  = "metrics.enabled"
-    value = "true"
-  }
-  # expose as ClusterIP service named "rabbitmq"
-  set {
-    name  = "service.type"
-    value = "ClusterIP"
+
+  spec {
+    selector = { app = "rabbitmq" }
+    type     = "ClusterIP"
+
+    port {
+      name        = "amqp"
+      port        = 5672
+      target_port = 5672
+    }
+    port {
+      name        = "management"
+      port        = 15672
+      target_port = 15672
+    }
+    port {
+      name        = "prometheus"
+      port        = 15692
+      target_port = 15692
+    }
   }
 }
 
@@ -117,7 +148,7 @@ resource "helm_release" "core" {
     value = var.jwt_secret
   }
 
-  depends_on = [helm_release.rabbitmq]
+  depends_on = [kubernetes_stateful_set.rabbitmq]
 }
 
 # ── Extension services Helm release ───────────────────────────────────────────
