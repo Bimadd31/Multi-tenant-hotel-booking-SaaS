@@ -45,6 +45,9 @@ apiVersion: v1
 kind: Service
 metadata:
   name: property-service
+  labels:
+    app: property-service
+    {{ include "hotel.labels" . | nindent 4 }}
 spec:
   selector:
     app: property-service

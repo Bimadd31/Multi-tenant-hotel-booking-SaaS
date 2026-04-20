@@ -104,14 +104,12 @@ jobs:
       - name: Annotate booking-service SA with IRSA role
         if: github.event.inputs.terraform_action == 'apply'
         run: |
-          IRSA_ARN=$(terraform -chdir=${{ env.TF_WORKING_DIR }} output -raw booking_irsa_role_arn || true)
-          if [ -n "$IRSA_ARN" ]; then
-            kubectl annotate serviceaccount booking-service \
-              -n hotel \
-              "eks.amazonaws.com/role-arn=$IRSA_ARN" \
-              --overwrite
-            kubectl rollout restart deployment/booking-service -n hotel
-          fi
+          IRSA_ARN=$(terraform -chdir=${{ env.TF_WORKING_DIR }} output -raw booking_irsa_role_arn)
+          kubectl annotate serviceaccount booking-service \
+            -n hotel \
+            "eks.amazonaws.com/role-arn=$IRSA_ARN" \
+            --overwrite
+          kubectl rollout restart deployment/booking-service -n hotel
 
       - name: Smoke test — API gateway health
         if: github.event.inputs.terraform_action == 'apply'
