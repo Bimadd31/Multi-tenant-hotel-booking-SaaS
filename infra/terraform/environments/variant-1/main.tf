@@ -107,4 +107,6 @@ module "variant1" {
   rds_password      = var.db_password
   rabbitmq_password = var.rabbitmq_password
   jwt_secret        = var.jwt_secret
+
+  depends_on = [module.eks]
 }

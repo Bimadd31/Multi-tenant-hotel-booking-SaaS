@@ -47,7 +47,7 @@ resource "helm_release" "rabbitmq" {
   chart            = "rabbitmq"
   version          = "14.6.6"
   namespace        = kubernetes_namespace.hotel.metadata[0].name
-  timeout = 300
+  timeout = 1200
   wait    = true
 
   set {

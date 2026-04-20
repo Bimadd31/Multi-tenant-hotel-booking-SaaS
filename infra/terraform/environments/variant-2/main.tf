@@ -110,4 +110,6 @@ module "variant2" {
   lambda_jar_s3_bucket     = var.lambda_jar_s3_bucket
   lambda_jar_s3_key_prefix = var.lambda_jar_s3_key_prefix
   jwt_secret               = var.jwt_secret
+
+  depends_on = [module.eks]
 }
