@@ -144,6 +144,10 @@ resource "helm_release" "extensions_v1" {
     name  = "global.db.password"
     value = var.rds_password
   }
+  set {
+    name  = "awsRegion"
+    value = var.region
+  }
 
   depends_on = [helm_release.core]
 }

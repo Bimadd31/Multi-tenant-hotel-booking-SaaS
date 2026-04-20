@@ -332,6 +332,7 @@ resource "helm_release" "core" {
   name      = "hotel-core"
   chart     = "${path.module}/../../../helm/core"
   namespace = kubernetes_namespace.hotel.metadata[0].name
+  timeout   = 600
 
   values = [
     file("${path.module}/../../../helm/core/values-v2.yaml")
