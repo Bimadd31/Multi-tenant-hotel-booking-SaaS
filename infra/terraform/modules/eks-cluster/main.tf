@@ -1,5 +1,5 @@
 ###############################################################################
-# EKS cluster module — EKS 1.32, Spot node group (t3.medium/large/xlarge), IRSA,
+# EKS cluster module — EKS 1.32, On-Demand node group (t3.medium/large/xlarge), IRSA,
 # cluster-autoscaler Helm chart.
 ###############################################################################
 
@@ -184,7 +184,7 @@ resource "aws_eks_node_group" "main" {
   node_role_arn   = aws_iam_role.node_group.arn
   subnet_ids      = var.private_subnet_ids
   instance_types  = var.node_instance_type
-  capacity_type  = "SPOT"
+  capacity_type  = "ON_DEMAND"
 
   scaling_config {
     desired_size = var.node_desired_size

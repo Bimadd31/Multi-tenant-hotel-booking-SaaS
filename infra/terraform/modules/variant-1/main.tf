@@ -47,8 +47,11 @@ resource "helm_release" "rabbitmq" {
   chart            = "rabbitmq"
   version          = "14.6.6"
   namespace        = kubernetes_namespace.hotel.metadata[0].name
-  timeout = 1200
-  wait    = true
+  timeout = 600
+  wait             = true
+  wait_for_jobs    = true
+  atomic           = true
+  cleanup_on_fail  = true
 
   set {
     name  = "auth.username"
@@ -60,11 +63,7 @@ resource "helm_release" "rabbitmq" {
   }
   set {
     name  = "persistence.enabled"
-    value = "true"
-  }
-  set {
-    name  = "persistence.size"
-    value = "2Gi"
+    value = "false"
   }
   set {
     name  = "replicaCount"

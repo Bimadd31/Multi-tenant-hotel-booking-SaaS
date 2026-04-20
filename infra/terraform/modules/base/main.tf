@@ -219,8 +219,11 @@ resource "helm_release" "kube_prometheus" {
   version          = "65.1.1"
   namespace        = "monitoring"
   create_namespace = true
-  timeout = 1800
-  wait    = false
+  timeout          = 600
+  wait             = true
+  wait_for_jobs    = true
+  atomic           = true
+  cleanup_on_fail  = true
 
   set {
     name  = "grafana.adminPassword"
