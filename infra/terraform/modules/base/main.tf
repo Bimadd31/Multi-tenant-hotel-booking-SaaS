@@ -244,4 +244,32 @@ resource "helm_release" "kube_prometheus" {
     name  = "grafana.sidecar.dashboards.label"
     value = "grafana_dashboard"
   }
+  set {
+    name  = "grafana.sidecar.dashboards.searchNamespace"
+    value = "ALL"
+  }
+}
+
+# ── Grafana dashboards ────────────────────────────────────────────────────────
+
+locals {
+  dashboards = toset(["per-tenant", "resilience", "system-overview"])
+}
+
+resource "kubernetes_config_map" "grafana_dashboard" {
+  for_each = local.dashboards
+
+  metadata {
+    name      = "grafana-dashboard-${each.key}"
+    namespace = "monitoring"
+    labels = {
+      grafana_dashboard = "1"
+    }
+  }
+
+  data = {
+    "${each.key}.json" = file("${path.module}/../../../grafana/provisioning/dashboards/${each.key}.json")
+  }
+
+  depends_on = [helm_release.kube_prometheus]
 }
