@@ -107,9 +107,10 @@ module "variant2" {
   vpc_id                   = module.base.vpc_id
   oidc_provider_arn        = module.eks.oidc_provider_arn
   oidc_provider_url        = module.eks.oidc_provider_url
-  lambda_jar_s3_bucket     = var.lambda_jar_s3_bucket
-  lambda_jar_s3_key_prefix = var.lambda_jar_s3_key_prefix
-  jwt_secret               = var.jwt_secret
+  lambda_jar_s3_bucket      = var.lambda_jar_s3_bucket
+  lambda_jar_s3_key_prefix  = var.lambda_jar_s3_key_prefix
+  jwt_secret                = var.jwt_secret
+  tenant_service_cluster_ip = var.tenant_service_cluster_ip
 
   depends_on = [module.eks]
 }

@@ -65,6 +65,7 @@ jobs:
           TF_VAR_lambda_jar_s3_key_prefix: ${{ github.event.inputs.lambda_jar_key_prefix }}
           TF_VAR_grafana_admin_password:   ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
           TF_VAR_jwt_secret:               ${{ secrets.JWT_SECRET }}
+          TF_VAR_tenant_service_cluster_ip: ${{ secrets.TENANT_SERVICE_CLUSTER_IP }}
         run: terraform plan -out=tfplan -input=false
 
       - name: Terraform Apply
@@ -79,6 +80,7 @@ jobs:
           TF_VAR_lambda_jar_s3_key_prefix: ${{ github.event.inputs.lambda_jar_key_prefix }}
           TF_VAR_grafana_admin_password:   ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
           TF_VAR_jwt_secret:               ${{ secrets.JWT_SECRET }}
+          TF_VAR_tenant_service_cluster_ip: ${{ secrets.TENANT_SERVICE_CLUSTER_IP }}
         run: terraform apply -auto-approve tfplan
 
       - name: Terraform Destroy
@@ -93,6 +95,7 @@ jobs:
           TF_VAR_lambda_jar_s3_key_prefix: ${{ github.event.inputs.lambda_jar_key_prefix }}
           TF_VAR_grafana_admin_password:   ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
           TF_VAR_jwt_secret:               ${{ secrets.JWT_SECRET }}
+          TF_VAR_tenant_service_cluster_ip: ${{ secrets.TENANT_SERVICE_CLUSTER_IP }}
         run: terraform destroy -auto-approve -input=false
 
       - name: Update kubeconfig

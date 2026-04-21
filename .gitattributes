@@ -1,0 +1,9 @@
+# Force LF line endings for all shell scripts so they work in WSL/Linux
+*.sh text eol=lf
+
+# Keep CRLF for Windows-native files
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# All other text files: use repository-native endings
+* text=auto

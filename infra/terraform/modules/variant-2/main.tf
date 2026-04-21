@@ -126,6 +126,18 @@ resource "aws_security_group" "lambda" {
   tags = merge(local.common_tags, { Name = "${local.name_prefix}-lambda-sg" })
 }
 
+# ── EKS worker node ingress — allow Lambda to reach tenant-service ────────────
+
+resource "aws_security_group_rule" "lambda_to_eks" {
+  type                     = "ingress"
+  from_port                = 8080
+  to_port                  = 8080
+  protocol                 = "tcp"
+  security_group_id        = var.node_sg_id
+  source_security_group_id = aws_security_group.lambda.id
+  description              = "Allow Lambda functions to reach tenant-service on EKS worker nodes"
+}
+
 # ── IAM — Lambda execution role (shared by all 3 functions) ──────────────────
 
 data "aws_iam_policy_document" "lambda_assume" {
@@ -216,7 +228,7 @@ resource "aws_lambda_function" "notification" {
       SPRING_DATASOURCE_URL      = "jdbc:postgresql://${split(":", var.rds_endpoint)[0]}:5432/hotel_registry"
       SPRING_DATASOURCE_USERNAME = "hotel"
       SPRING_DATASOURCE_PASSWORD = var.rds_password
-      TENANT_SERVICE_URL         = "http://tenant-service.hotel.svc.cluster.local:8080"
+      TENANT_SERVICE_URL         = "http://${var.tenant_service_cluster_ip}:8080"
       BROKER_TYPE                = "sqs"
     }
   }
@@ -261,7 +273,7 @@ resource "aws_lambda_function" "invoice" {
       SPRING_DATASOURCE_URL      = "jdbc:postgresql://${split(":", var.rds_endpoint)[0]}:5432/hotel_registry"
       SPRING_DATASOURCE_USERNAME = "hotel"
       SPRING_DATASOURCE_PASSWORD = var.rds_password
-      TENANT_SERVICE_URL         = "http://tenant-service.hotel.svc.cluster.local:8080"
+      TENANT_SERVICE_URL         = "http://${var.tenant_service_cluster_ip}:8080"
       AWS_REGION                 = var.region
       S3_BUCKET_NAME             = var.invoices_bucket_name
       BROKER_TYPE                = "sqs"
@@ -308,7 +320,7 @@ resource "aws_lambda_function" "hook" {
       SPRING_DATASOURCE_URL      = "jdbc:postgresql://${split(":", var.rds_endpoint)[0]}:5432/hotel_registry"
       SPRING_DATASOURCE_USERNAME = "hotel"
       SPRING_DATASOURCE_PASSWORD = var.rds_password
-      TENANT_SERVICE_URL         = "http://tenant-service.hotel.svc.cluster.local:8080"
+      TENANT_SERVICE_URL         = "http://${var.tenant_service_cluster_ip}:8080"
       BROKER_TYPE                = "sqs"
     }
   }
