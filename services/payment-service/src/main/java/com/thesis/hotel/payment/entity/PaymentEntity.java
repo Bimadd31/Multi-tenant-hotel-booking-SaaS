@@ -19,9 +19,6 @@ public class PaymentEntity {
     @Column(name = "booking_id")
     private UUID bookingId;
 
-    @Column(name = "tenant_id")
-    private String tenantId;
-
     private BigDecimal amount;
 
     private String currency;
@@ -36,7 +33,6 @@ public class PaymentEntity {
 
     public void setId(UUID id) { this.id = id; }
     public void setBookingId(UUID bookingId) { this.bookingId = bookingId; }
-    public void setTenantId(String tenantId) { this.tenantId = tenantId; }
     public void setAmount(BigDecimal amount) { this.amount = amount; }
     public void setCurrency(String currency) { this.currency = currency; }
     public void setStatus(String status) { this.status = status; }

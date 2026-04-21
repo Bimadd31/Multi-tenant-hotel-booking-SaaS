@@ -20,9 +20,6 @@ public class BookingEntity {
     @Id
     private UUID id;
 
-    @Column(name = "tenant_id")
-    private String tenantId;
-
     @Column(name = "guest_id")
     private UUID guestId;
 
@@ -48,7 +45,6 @@ public class BookingEntity {
     private Instant createdAt;
 
     public void setId(UUID id) { this.id = id; }
-    public void setTenantId(String tenantId) { this.tenantId = tenantId; }
     public void setGuestId(UUID guestId) { this.guestId = guestId; }
     public void setRoomId(UUID roomId) { this.roomId = roomId; }
     public void setCheckIn(LocalDate checkIn) { this.checkIn = checkIn; }
@@ -59,7 +55,6 @@ public class BookingEntity {
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
 
     public UUID getId() { return id; }
-    public String getTenantId() { return tenantId; }
     public UUID getGuestId() { return guestId; }
     public UUID getRoomId() { return roomId; }
     public LocalDate getCheckIn() { return checkIn; }

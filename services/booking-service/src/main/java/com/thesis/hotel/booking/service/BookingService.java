@@ -110,7 +110,6 @@ public class BookingService {
         // Step 6: persist booking.
         BookingEntity entity = new BookingEntity();
         entity.setId(bookingId);
-        entity.setTenantId(tenantId);
         entity.setGuestId(guestId);
         entity.setRoomId(request.roomId());
         entity.setCheckIn(request.checkIn());

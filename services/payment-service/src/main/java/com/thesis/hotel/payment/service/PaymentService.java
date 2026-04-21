@@ -47,7 +47,6 @@ public class PaymentService {
         PaymentEntity entity = new PaymentEntity();
         entity.setId(UUID.randomUUID());
         entity.setBookingId(request.bookingId());
-        entity.setTenantId(request.tenantId());
         entity.setAmount(request.amount());
         entity.setCurrency(request.currency() != null ? request.currency() : "EUR");
         entity.setStatus(status);
