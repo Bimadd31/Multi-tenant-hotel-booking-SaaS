@@ -274,7 +274,6 @@ resource "aws_lambda_function" "invoice" {
       SPRING_DATASOURCE_USERNAME = "hotel"
       SPRING_DATASOURCE_PASSWORD = var.rds_password
       TENANT_SERVICE_URL         = "http://${var.tenant_service_cluster_ip}:8080"
-      AWS_REGION                 = var.region
       S3_BUCKET_NAME             = var.invoices_bucket_name
       BROKER_TYPE                = "sqs"
     }

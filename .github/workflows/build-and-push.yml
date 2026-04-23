@@ -77,13 +77,15 @@ jobs:
           KEY_PREFIX="lambda-jars/${IMAGE_TAG}"
           for SVC in notification-service invoice-service customization-hook-service; do
             JAR=$(ls "services/$SVC/build/libs/*-aws.jar" 2>/dev/null | head -1)
-            if [ -n "$JAR" ]; then
-              aws s3 cp "$JAR" \
-                "s3://${LAMBDA_BUCKET}/${KEY_PREFIX}/$(basename "$SVC")-aws.jar"
-              # Also update the "latest" pointer
-              aws s3 cp "$JAR" \
-                "s3://${LAMBDA_BUCKET}/lambda-jars/latest/$(basename "$SVC")-aws.jar"
+            if [ -z "$JAR" ]; then
+              echo "ERROR: shadow JAR not found for $SVC — contents of build/libs:"
+              ls "services/$SVC/build/libs/" || true
+              exit 1
             fi
+            aws s3 cp "$JAR" \
+              "s3://${LAMBDA_BUCKET}/${KEY_PREFIX}/$(basename "$SVC")-aws.jar"
+            aws s3 cp "$JAR" \
+              "s3://${LAMBDA_BUCKET}/lambda-jars/latest/$(basename "$SVC")-aws.jar"
           done
 
       - name: Output image tag
