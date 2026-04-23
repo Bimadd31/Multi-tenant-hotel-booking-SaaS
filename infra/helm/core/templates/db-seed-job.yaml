@@ -15,6 +15,7 @@ data:
   V002__create_bookings.sql: {{ .Files.Get "db/migration/tenant/V002__create_bookings.sql" | quote }}
   V003__create_payments.sql: {{ .Files.Get "db/migration/tenant/V003__create_payments.sql" | quote }}
   V004__create_guests.sql: {{ .Files.Get "db/migration/tenant/V004__create_guests.sql" | quote }}
+  V005__drop_redundant_tenant_id.sql: {{ .Files.Get "db/migration/tenant/V005__drop_redundant_tenant_id.sql" | quote }}
 ---
 apiVersion: batch/v1
 kind: Job

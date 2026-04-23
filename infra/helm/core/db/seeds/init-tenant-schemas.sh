@@ -39,8 +39,22 @@ for SCHEMA in tenant_a tenant_b tenant_c; do
         -f /db/migration/tenant/V001__create_rooms.sql \
         -f /db/migration/tenant/V002__create_bookings.sql \
         -f /db/migration/tenant/V003__create_payments.sql \
-        -f /db/migration/tenant/V004__create_guests.sql
+        -f /db/migration/tenant/V004__create_guests.sql \
+        -f /db/migration/tenant/V005__drop_redundant_tenant_id.sql
     echo "[seed] Schema $SCHEMA migrated."
+done
+
+# V005 idempotent catch-up: drop tenant_id if it still exists (previously seeded schemas)
+for SCHEMA in tenant_a tenant_b tenant_c; do
+    HAS_COL=$($PSQL -tAc \
+        "SELECT COUNT(*) FROM information_schema.columns \
+         WHERE table_schema='$SCHEMA' AND table_name='payments' AND column_name='tenant_id';")
+    HAS_COL=$(echo "$HAS_COL" | tr -d '[:space:]')
+    if [ "$HAS_COL" = "1" ]; then
+        echo "[seed] Applying V005 to $SCHEMA (catch-up)..."
+        PGOPTIONS="-c search_path=$SCHEMA" $PSQL \
+            -f /db/migration/tenant/V005__drop_redundant_tenant_id.sql
+    fi
 done
 
 # 3) Seed rooms.
