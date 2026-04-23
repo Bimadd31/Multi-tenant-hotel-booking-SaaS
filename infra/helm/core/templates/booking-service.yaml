@@ -54,6 +54,8 @@ spec:
               value: "{{ .Values.bookingService.sqsInvoiceQueueUrl }}"
             - name: SQS_HOOK_QUEUE_URL
               value: "{{ .Values.bookingService.sqsHookQueueUrl }}"
+            - name: MANAGEMENT_HEALTH_RABBIT_ENABLED
+              value: "false"
             {{- end }}
           resources:
             {{ toYaml .Values.bookingService.resources | nindent 12 }}
