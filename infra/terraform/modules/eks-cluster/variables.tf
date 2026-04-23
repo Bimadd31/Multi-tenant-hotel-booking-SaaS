@@ -56,3 +56,9 @@ variable "kubernetes_version" {
   type    = string
   default = "1.32"
 }
+
+variable "admin_iam_arns" {
+  description = "IAM principal ARNs to grant EKS cluster-admin access via access entries"
+  type        = list(string)
+  default     = []
+}

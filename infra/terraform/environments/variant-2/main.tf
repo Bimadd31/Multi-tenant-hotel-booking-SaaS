@@ -64,6 +64,7 @@ module "eks" {
   vpc_id             = module.base.vpc_id
   private_subnet_ids = module.base.private_subnet_ids
   rds_sg_id          = module.base.rds_sg_id
+  admin_iam_arns     = ["arn:aws:iam::593970663073:user/bimadd31"]
 }
 
 provider "helm" {

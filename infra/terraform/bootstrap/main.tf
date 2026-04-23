@@ -97,3 +97,21 @@ resource "aws_s3_bucket_public_access_block" "lambda_jars" {
   ignore_public_acls      = true
   restrict_public_buckets = true
 }
+
+# ── GitHub Actions CI role — Lambda JAR upload permission ─────────────────────
+# The hotel-saas-github-ci role is created outside Terraform (OIDC setup).
+# This inline policy adds the missing s3:PutObject on the Lambda JARs bucket.
+
+resource "aws_iam_role_policy" "github_ci_lambda_jars" {
+  name = "lambda-jar-upload"
+  role = "hotel-saas-github-ci"
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = ["s3:PutObject", "s3:GetObject"]
+      Resource = "${aws_s3_bucket.lambda_jars.arn}/*"
+    }]
+  })
+}
