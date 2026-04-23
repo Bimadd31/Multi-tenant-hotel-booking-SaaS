@@ -116,6 +116,13 @@ if [ "$VARIANT" = "v1" ]; then
 fi
 
 # ── S3 async recovery — V2: CloudWatch SQS queue depth time series ────────────
+# NOTE (methodology limitation): Standard SQS CloudWatch metrics are published
+# at 1-minute granularity by AWS. --period 10 is requested for finer bins but
+# CloudWatch interpolates between 1-minute samples; it does not provide true
+# 10-second resolution. V2 async recovery time is therefore reported with
+# 60-second resolution, which may be insufficient to capture sub-minute recovery
+# events. This is acknowledged as a measurement precision limitation of the
+# prototype evaluation.
 if [ "$VARIANT" = "v2" ]; then
   SQS_QUEUE="${LAMBDA_PREFIX}-notification-queue"
   NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)
@@ -128,7 +135,7 @@ if [ "$VARIANT" = "v2" ]; then
     --dimensions "Name=QueueName,Value=${SQS_QUEUE}" \
     --start-time "$START" \
     --end-time "$NOW" \
-    --period 60 \
+    --period 10 \
     --statistics Average Maximum \
     --region "${AWS_REGION}" \
     > "$RESULTS/${VARIANT}_sqs_depth.json"
@@ -141,7 +148,7 @@ if [ "$VARIANT" = "v2" ]; then
     --dimensions "Name=QueueName,Value=${SQS_QUEUE}" \
     --start-time "$START" \
     --end-time "$NOW" \
-    --period 60 \
+    --period 10 \
     --statistics Average Maximum \
     --region "${AWS_REGION}" \
     > "$RESULTS/${VARIANT}_sqs_inflight.json"

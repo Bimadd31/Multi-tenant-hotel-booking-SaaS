@@ -5,6 +5,12 @@
 #   VARIANT=v1 ./fault-inject.sh restore
 #   VARIANT=v2 ./fault-inject.sh inject
 #   VARIANT=v2 ./fault-inject.sh restore
+#
+# V1 queue depth polling requires:
+#   - kubectl access to the cluster (same as the rest of this script)
+#   - jq installed locally
+#   - RABBITMQ_USER / RABBITMQ_PASS env vars (defaults: hotel / "")
+#     Set RABBITMQ_PASS to the value from your Terraform tfvars before running S3.
 
 set -e
 
@@ -13,23 +19,48 @@ ACTION="${1:-inject}"
 NAMESPACE="${NAMESPACE:-hotel}"
 AWS_REGION="${AWS_REGION:-eu-west-1}"
 LAMBDA_PREFIX="${LAMBDA_PREFIX:-hotel-saas-v2}"
+RABBITMQ_USER="${RABBITMQ_USER:-hotel}"
+RABBITMQ_PASS="${RABBITMQ_PASS:-}"
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 RESULTS_DIR="${SCRIPT_DIR}/results"
 mkdir -p "$RESULTS_DIR"
 
-# ── RabbitMQ queue depth helper ────────────────────────────────────────────────
-# Queries the notification-queue message count via rabbitmqctl inside the pod.
-# Returns the numeric depth, or "err" on failure.
+# ── Port-forward helpers ───────────────────────────────────────────────────────
+# Opens kubectl port-forward to rabbitmq:15672 once; _rabbitmq_depth then uses
+# a local curl — no kubectl exec overhead on every poll sample.
+
+_pf_start() {
+  local pf_pid_file="${RESULTS_DIR}/v1_rabbitmq_pf.pid"
+  _pf_stop   # kill any leftover from a previous run
+  kubectl port-forward svc/rabbitmq -n "${NAMESPACE}" 15672:15672 >/dev/null 2>&1 &
+  echo $! > "$pf_pid_file"
+  # Wait up to 8 s for the management API to respond
+  local i
+  for i in 1 2 3 4 5 6 7 8; do
+    curl -sf -u "${RABBITMQ_USER}:${RABBITMQ_PASS}" \
+      "http://localhost:15672/api/overview" >/dev/null 2>&1 && return 0
+    sleep 1
+  done
+  echo "[fault-inject] Warning: RabbitMQ management API not responding after 8s." >&2
+}
+
+_pf_stop() {
+  local pf_pid_file="${RESULTS_DIR}/v1_rabbitmq_pf.pid"
+  if [ -f "$pf_pid_file" ]; then
+    kill "$(cat "$pf_pid_file")" 2>/dev/null || true
+    rm -f "$pf_pid_file"
+  fi
+}
+
+# ── Queue depth query ──────────────────────────────────────────────────────────
+# Direct HTTP call to the management API via the local port-forward.
+# Returns the numeric depth, or "err" on any failure.
 
 _rabbitmq_depth() {
-  local pod
-  pod=$(kubectl get pod -n "${NAMESPACE}" -l app=rabbitmq \
-        -o jsonpath='{.items[0].metadata.name}' 2>/dev/null)
-  [ -z "$pod" ] && { echo "err"; return; }
-  kubectl exec -n "${NAMESPACE}" "$pod" -- \
-    rabbitmqctl list_queues name messages 2>/dev/null \
-    | awk '$1=="notification-queue" {print $2; exit}' || echo "err"
+  curl -sf -u "${RABBITMQ_USER}:${RABBITMQ_PASS}" \
+    "http://localhost:15672/api/queues/%2F/notification-queue" \
+    | jq -r '.messages // 0' 2>/dev/null || echo "err"
 }
 
 case "${VARIANT}-${ACTION}" in
@@ -43,10 +74,13 @@ case "${VARIANT}-${ACTION}" in
     kubectl delete pod -l app=notification-service -n "${NAMESPACE}" --grace-period=0 --force
     echo "[fault-inject] Pod deleted. Deployment controller will restart it."
 
+    echo "[fault-inject] Opening RabbitMQ management port-forward..."
+    _pf_start
+
     echo "# fault_ts=${FAULT_TS}" > "$LOG"
     echo "[fault-inject] Starting queue depth monitor → ${LOG}"
 
-    # Background loop: samples queue depth every 5 s until the queue drains.
+    # Background loop: samples queue depth every 5 s via the management HTTP API.
     # Stops automatically once depth reaches 0; v1-restore kills it otherwise.
     (
       set +e
@@ -75,6 +109,13 @@ case "${VARIANT}-${ACTION}" in
       echo "[fault-inject] Stopped background monitor (PID ${MONITOR_PID})."
     fi
 
+    # Ensure port-forward is still alive (may have died if inject was long ago)
+    if ! curl -sf -u "${RABBITMQ_USER}:${RABBITMQ_PASS}" \
+        "http://localhost:15672/api/overview" >/dev/null 2>&1; then
+      echo "[fault-inject] Port-forward not active; restarting..."
+      _pf_start
+    fi
+
     # Wait for pod to become ready before measuring drain
     echo "[fault-inject] Waiting for notification-service rollout..."
     kubectl rollout status deployment/notification-service -n "${NAMESPACE}" --timeout=120s
@@ -96,6 +137,8 @@ case "${VARIANT}-${ACTION}" in
     RECOVERY_SECS=$((RECOVERED_TS - RESTORE_TS))
     echo "[fault-inject] Queue drained. Recovery time: ${RECOVERY_SECS}s after pod ready."
     kubectl get pods -n "${NAMESPACE}" -l app=notification-service
+
+    _pf_stop
     ;;
 
   v2-inject)
