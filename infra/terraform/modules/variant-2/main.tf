@@ -201,6 +201,26 @@ resource "aws_iam_role_policy" "lambda_custom" {
   })
 }
 
+# ── Lambda CloudWatch Log Groups (explicit so variant tag is applied) ─────────
+
+resource "aws_cloudwatch_log_group" "lambda_notification" {
+  name              = "/aws/lambda/${local.name_prefix}-notification"
+  retention_in_days = 7
+  tags              = local.common_tags
+}
+
+resource "aws_cloudwatch_log_group" "lambda_invoice" {
+  name              = "/aws/lambda/${local.name_prefix}-invoice"
+  retention_in_days = 7
+  tags              = local.common_tags
+}
+
+resource "aws_cloudwatch_log_group" "lambda_hook" {
+  name              = "/aws/lambda/${local.name_prefix}-hook"
+  retention_in_days = 7
+  tags              = local.common_tags
+}
+
 # ── Lambda — notification-service ────────────────────────────────────────────
 
 resource "aws_lambda_function" "notification" {
@@ -235,7 +255,8 @@ resource "aws_lambda_function" "notification" {
 
   publish = true   # required for SnapStart
 
-  tags = local.common_tags
+  tags       = local.common_tags
+  depends_on = [aws_cloudwatch_log_group.lambda_notification]
 }
 
 resource "aws_lambda_event_source_mapping" "notification" {
@@ -281,7 +302,8 @@ resource "aws_lambda_function" "invoice" {
 
   publish = true
 
-  tags = local.common_tags
+  tags       = local.common_tags
+  depends_on = [aws_cloudwatch_log_group.lambda_invoice]
 }
 
 resource "aws_lambda_event_source_mapping" "invoice" {
@@ -326,7 +348,8 @@ resource "aws_lambda_function" "hook" {
 
   publish = true
 
-  tags = local.common_tags
+  tags       = local.common_tags
+  depends_on = [aws_cloudwatch_log_group.lambda_hook]
 }
 
 resource "aws_lambda_event_source_mapping" "hook" {

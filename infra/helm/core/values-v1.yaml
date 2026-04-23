@@ -1,5 +1,8 @@
 # Variant-1 overrides — RabbitMQ broker, extension containers run alongside
 
+global:
+  variant: v1
+
 bookingService:
   brokerType: rabbitmq
   rabbitmqHost: rabbitmq

@@ -55,6 +55,8 @@ metadata:
   labels:
     app: api-gateway
     {{ include "hotel.labels" . | nindent 4 }}
+  annotations:
+    service.beta.kubernetes.io/aws-load-balancer-additional-resource-tags: "project=hotel-saas,variant={{ .Values.global.variant }}"
 spec:
   type: {{ .Values.apiGateway.service.type }}
   selector:
