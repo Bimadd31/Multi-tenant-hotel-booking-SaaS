@@ -1,0 +1,116 @@
+#!/bin/bash
+# Run all three V2 load test scenarios in sequence.
+# Usage: bash tests/k6/run-v2.sh
+set -e
+
+k6_run() { k6 run "$@" || true; }
+
+versioned_out() {
+  local FILE="$1"
+  if [ -s "$FILE" ]; then
+    echo "${FILE%.json}_$(date +%Y%m%dT%H%M%S).json"
+  else
+    echo "$FILE"
+  fi
+}
+
+REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+K6_DIR="$REPO_ROOT/tests/k6"
+RESULTS="$K6_DIR/results"
+mkdir -p "$RESULTS"
+
+# ── Pre-run health check ────────────────────────────────────────────────────────
+echo "[pre-check] Verifying core pods are healthy..."
+kubectl wait --for=condition=ready pod -l app=booking-service -n hotel --timeout=60s
+kubectl wait --for=condition=ready pod -l app=api-gateway     -n hotel --timeout=60s
+echo "[pre-check] Verifying notification Lambda is active..."
+aws lambda get-function-configuration \
+  --function-name "${LAMBDA_PREFIX:-hotel-saas-v2}-notification" \
+  --region "${AWS_REGION:-eu-west-1}" \
+  --query 'State' --output text | grep -q "Active" \
+  && echo "[pre-check] Lambda active." \
+  || { echo "[pre-check] ERROR: notification Lambda not Active. Check deployment."; exit 1; }
+
+# ── Prometheus reachability check ───────────────────────────────────────────────
+echo "[pre-check] Verifying Prometheus is reachable at localhost:9090..."
+if ! curl -sf http://localhost:9090/-/healthy > /dev/null; then
+  echo "[pre-check] ERROR: Prometheus not reachable. Run:"
+  echo "  kubectl port-forward -n monitoring svc/kube-prometheus-stack-prometheus 9090:9090 &"
+  exit 1
+fi
+echo "[pre-check] Prometheus OK."
+
+# ── JWT tokens ─────────────────────────────────────────────────────────────────
+export JWT_SECRET="$(kubectl get deployment api-gateway -n hotel \
+  -o jsonpath='{.spec.template.spec.containers[0].env[?(@.name=="JWT_SECRET")].value}')"
+if [ -z "$JWT_SECRET" ]; then
+  echo "[error] JWT_SECRET not found in api-gateway deployment. Aborting."
+  exit 1
+fi
+source "$K6_DIR/generate-tokens.sh"
+if [ -z "$TOKEN_TENANT_A" ] || [ -z "$TOKEN_TENANT_B" ] || [ -z "$TOKEN_TENANT_C" ]; then
+  echo "[error] Token generation failed. Check generate-tokens.sh. Aborting."
+  exit 1
+fi
+echo "[pre-check] Tokens OK."
+
+# ── API gateway URL ─────────────────────────────────────────────────────────────
+export BASE_URL="http://$(kubectl get svc api-gateway -n hotel \
+  -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')"
+echo "Running against: $BASE_URL"
+
+K6_COMMON="--env BASE_URL=$BASE_URL \
+  --env TOKEN_TENANT_A=$TOKEN_TENANT_A \
+  --env TOKEN_TENANT_B=$TOKEN_TENANT_B \
+  --env TOKEN_TENANT_C=$TOKEN_TENANT_C"
+
+echo "V2 evaluation start: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$RESULTS/timing.log"
+
+# ── S1 Baseline ────────────────────────────────────────────────────────────────
+bash "$K6_DIR/reset-db.sh"
+echo "S1 start: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$RESULTS/timing.log"
+k6_run $K6_COMMON \
+  --out json="$(versioned_out "$RESULTS/v2_s1_baseline.json")" \
+  "$K6_DIR/s1_baseline.js"
+echo "S1 end: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$RESULTS/timing.log"
+echo "Cooling down 5 min..." && sleep 300
+
+# ── S2 Burst ───────────────────────────────────────────────────────────────────
+bash "$K6_DIR/reset-db.sh"
+echo "S2 start: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$RESULTS/timing.log"
+k6_run $K6_COMMON \
+  --out json="$(versioned_out "$RESULTS/v2_s2_burst.json")" \
+  "$K6_DIR/s2_burst.js"
+echo "S2 end: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$RESULTS/timing.log"
+echo "Cooling down 5 min..." && sleep 300
+
+# ── S3 Resilience — inject Lambda concurrency throttle at T+180s ───────────────
+bash "$K6_DIR/reset-db.sh"
+echo "S3 start: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$RESULTS/timing.log"
+( k6_run $K6_COMMON \
+  --out json="$(versioned_out "$RESULTS/v2_s3_resilience.json")" \
+  "$K6_DIR/s3_resilience.js" ) &
+K6_PID=$!
+sleep 180
+VARIANT=v2 bash "$K6_DIR/fault-inject.sh" inject
+echo "Fault injected: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$RESULTS/timing.log"
+wait $K6_PID
+VARIANT=v2 bash "$K6_DIR/fault-inject.sh" restore
+echo "Fault restored: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$RESULTS/timing.log"
+echo "S3 end: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$RESULTS/timing.log"
+
+# Allow Prometheus one more scrape interval before collecting
+echo "Waiting 20s for final Prometheus scrape..." && sleep 20
+
+# ── Collect metrics ────────────────────────────────────────────────────────────
+bash "$K6_DIR/collect-metrics.sh" v2
+
+echo "V2 evaluation complete: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$RESULTS/timing.log"
+
+# ── Derive pipeline wall-clock time from timing.log ───────────────────────────
+START_LINE=$(grep "V2 evaluation start" "$RESULTS/timing.log" | tail -1 | awk '{print $NF}')
+END_LINE=$(grep "V2 evaluation complete" "$RESULTS/timing.log" | tail -1 | awk '{print $NF}')
+echo "{\"variant\":\"v2\",\"start\":\"$START_LINE\",\"end\":\"$END_LINE\"}" \
+  > "$RESULTS/v2_pipeline_time.json"
+
+echo "Results written to $RESULTS/"

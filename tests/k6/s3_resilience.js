@@ -8,6 +8,7 @@ import { check, sleep } from "k6";
 import { Trend, Rate } from "k6/metrics";
 import { BASE_URL, TENANTS, SEED, SLO, bookingDates } from "./lib/config.js";
 import { headersFor } from "./lib/auth.js";
+export { setup } from "./lib/setup.js";
 
 const bookingDuration = new Trend("booking_duration_ms", true);
 const bookingErrors = new Rate("booking_error_rate");
@@ -26,7 +27,7 @@ export const options = {
       { threshold: `p(95)<${SLO.p95_ms}`, abortOnFail: false },
     ],
     "booking_error_rate": [
-      { threshold: "rate<1.0", abortOnFail: false },
+      { threshold: "rate<0.1", abortOnFail: false },
     ],
   },
 };

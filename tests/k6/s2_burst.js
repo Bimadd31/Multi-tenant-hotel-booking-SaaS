@@ -8,6 +8,7 @@ import { check, sleep } from "k6";
 import { Trend, Rate, Counter } from "k6/metrics";
 import { BASE_URL, TENANTS, SEED, SLO, bookingDates } from "./lib/config.js";
 import { headersFor } from "./lib/auth.js";
+export { setup } from "./lib/setup.js";
 
 const bookingDuration = new Trend("booking_duration_ms", true);
 const bookingErrors = new Rate("booking_error_rate");
@@ -61,6 +62,7 @@ export default function () {
   const res = http.post(`${BASE_URL}/bookings`, payload, {
     headers: headersFor(tenantId),
     tags: { tenant: tenantId },
+    timeout: "15s",
   });
 
   const ok = check(res, {
