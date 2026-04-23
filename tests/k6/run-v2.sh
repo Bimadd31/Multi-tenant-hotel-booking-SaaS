@@ -3,7 +3,14 @@
 # Usage: bash tests/k6/run-v2.sh
 set -e
 
-k6_run() { k6 run "$@" || true; }
+k6_run() {
+  k6 run "$@"
+  local EXIT=$?
+  if [ $EXIT -ne 0 ] && [ $EXIT -ne 99 ]; then
+    echo "[error] k6 failed with exit code $EXIT. Aborting."
+    exit $EXIT
+  fi
+}
 
 versioned_out() {
   local FILE="$1"
@@ -58,6 +65,10 @@ echo "[pre-check] Tokens OK."
 export BASE_URL="http://$(kubectl get svc api-gateway -n hotel \
   -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')"
 echo "Running against: $BASE_URL"
+if [ -z "$BASE_URL" ] || [ "$BASE_URL" = "http://" ]; then
+  echo "[error] BASE_URL empty. NLB hostname not assigned. Aborting."
+  exit 1
+fi
 
 K6_COMMON="--env BASE_URL=$BASE_URL \
   --env TOKEN_TENANT_A=$TOKEN_TENANT_A \
@@ -97,6 +108,15 @@ echo "Fault injected: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$RESULTS/timing.log"
 wait $K6_PID
 VARIANT=v2 bash "$K6_DIR/fault-inject.sh" restore
 echo "Fault restored: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$RESULTS/timing.log"
+echo "Waiting for Lambda concurrency restore..."
+sleep 10
+aws lambda get-function-concurrency \
+  --function-name "${LAMBDA_PREFIX:-hotel-saas-v2}-notification" \
+  --region "${AWS_REGION:-eu-west-1}" \
+  --query 'ReservedConcurrentExecutions' \
+  --output text \
+  && echo "notification-Lambda concurrency restored: $(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+  >> "$RESULTS/timing.log"
 echo "S3 end: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$RESULTS/timing.log"
 
 # Allow Prometheus one more scrape interval before collecting
