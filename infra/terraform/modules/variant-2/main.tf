@@ -113,7 +113,7 @@ resource "aws_sqs_queue" "hook" {
 
 resource "aws_security_group" "lambda" {
   name        = "${local.name_prefix}-lambda-sg"
-  description = "Lambda functions SG — outbound to RDS and SQS"
+  description = "Lambda functions SG - outbound to RDS and SQS"
   vpc_id      = var.vpc_id
 
   egress {
