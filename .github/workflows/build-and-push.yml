@@ -76,7 +76,7 @@ jobs:
           LAMBDA_BUCKET="${{ secrets.LAMBDA_JAR_S3_BUCKET }}"
           KEY_PREFIX="lambda-jars/${IMAGE_TAG}"
           for SVC in notification-service invoice-service customization-hook-service; do
-            JAR=$(ls "services/$SVC/build/libs/*-aws.jar" 2>/dev/null | head -1)
+            JAR=$(ls "services/$SVC/build/libs/"*-aws.jar 2>/dev/null | head -1)
             if [ -z "$JAR" ]; then
               echo "ERROR: shadow JAR not found for $SVC — contents of build/libs:"
               ls "services/$SVC/build/libs/" || true
