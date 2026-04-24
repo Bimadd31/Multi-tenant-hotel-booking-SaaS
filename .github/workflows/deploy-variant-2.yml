@@ -54,6 +54,23 @@ jobs:
         working-directory: ${{ env.TF_WORKING_DIR }}
         run: terraform validate
 
+      # Phase 1: ensure the EKS cluster exists before the Helm/Kubernetes providers
+      # are configured in the main plan. Terraform evaluates provider config before
+      # apply, so module.eks.cluster_endpoint must be in state before the plan runs.
+      - name: Bootstrap EKS cluster (phase 1)
+        if: github.event.inputs.terraform_action == 'apply'
+        working-directory: ${{ env.TF_WORKING_DIR }}
+        env:
+          TF_VAR_region:                   ${{ vars.AWS_REGION }}
+          TF_VAR_db_password:              ${{ secrets.DB_PASSWORD }}
+          TF_VAR_ecr_registry:             ${{ env.ECR_REGISTRY }}
+          TF_VAR_image_tag:                ${{ github.event.inputs.image_tag }}
+          TF_VAR_lambda_jar_s3_bucket:     ${{ secrets.LAMBDA_JAR_S3_BUCKET }}
+          TF_VAR_lambda_jar_s3_key_prefix: ${{ github.event.inputs.lambda_jar_key_prefix }}
+          TF_VAR_grafana_admin_password:   ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
+          TF_VAR_jwt_secret:               ${{ secrets.JWT_SECRET }}
+        run: terraform apply -target='module.eks.aws_eks_cluster.main' -auto-approve -input=false
+
       - name: Terraform Plan
         working-directory: ${{ env.TF_WORKING_DIR }}
         env:
@@ -65,7 +82,6 @@ jobs:
           TF_VAR_lambda_jar_s3_key_prefix: ${{ github.event.inputs.lambda_jar_key_prefix }}
           TF_VAR_grafana_admin_password:   ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
           TF_VAR_jwt_secret:               ${{ secrets.JWT_SECRET }}
-          TF_VAR_tenant_service_cluster_ip: ${{ secrets.TENANT_SERVICE_CLUSTER_IP }}
         run: terraform plan -out=tfplan -input=false
 
       - name: Terraform Apply
@@ -80,7 +96,6 @@ jobs:
           TF_VAR_lambda_jar_s3_key_prefix: ${{ github.event.inputs.lambda_jar_key_prefix }}
           TF_VAR_grafana_admin_password:   ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
           TF_VAR_jwt_secret:               ${{ secrets.JWT_SECRET }}
-          TF_VAR_tenant_service_cluster_ip: ${{ secrets.TENANT_SERVICE_CLUSTER_IP }}
         run: terraform apply -auto-approve tfplan
 
       - name: Terraform Destroy
@@ -95,7 +110,6 @@ jobs:
           TF_VAR_lambda_jar_s3_key_prefix: ${{ github.event.inputs.lambda_jar_key_prefix }}
           TF_VAR_grafana_admin_password:   ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
           TF_VAR_jwt_secret:               ${{ secrets.JWT_SECRET }}
-          TF_VAR_tenant_service_cluster_ip: ${{ secrets.TENANT_SERVICE_CLUSTER_IP }}
         run: terraform destroy -auto-approve -input=false
 
       - name: Update kubeconfig
