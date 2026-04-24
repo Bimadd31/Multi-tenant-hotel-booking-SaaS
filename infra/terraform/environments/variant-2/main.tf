@@ -111,7 +111,6 @@ module "variant2" {
   lambda_jar_s3_bucket      = var.lambda_jar_s3_bucket
   lambda_jar_s3_key_prefix  = var.lambda_jar_s3_key_prefix
   jwt_secret                = var.jwt_secret
-  tenant_service_cluster_ip = var.tenant_service_cluster_ip
 
   depends_on = [module.eks]
 }
