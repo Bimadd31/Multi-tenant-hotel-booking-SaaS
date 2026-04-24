@@ -85,7 +85,3 @@ variable "jwt_secret" {
   sensitive   = true
 }
 
-variable "tenant_service_cluster_ip" {
-  description = "ClusterIP of tenant-service for Lambda cross-boundary calls"
-  type        = string
-}

@@ -248,7 +248,7 @@ resource "aws_lambda_function" "notification" {
       SPRING_DATASOURCE_URL      = "jdbc:postgresql://${split(":", var.rds_endpoint)[0]}:5432/hotel_registry"
       SPRING_DATASOURCE_USERNAME = "hotel"
       SPRING_DATASOURCE_PASSWORD = var.rds_password
-      TENANT_SERVICE_URL         = "http://${var.tenant_service_cluster_ip}:8080"
+      TENANT_SERVICE_URL         = "http://tenant-service.hotel.svc.cluster.local:8080"
       BROKER_TYPE                = "sqs"
     }
   }
@@ -294,7 +294,7 @@ resource "aws_lambda_function" "invoice" {
       SPRING_DATASOURCE_URL      = "jdbc:postgresql://${split(":", var.rds_endpoint)[0]}:5432/hotel_registry"
       SPRING_DATASOURCE_USERNAME = "hotel"
       SPRING_DATASOURCE_PASSWORD = var.rds_password
-      TENANT_SERVICE_URL         = "http://${var.tenant_service_cluster_ip}:8080"
+      TENANT_SERVICE_URL         = "http://tenant-service.hotel.svc.cluster.local:8080"
       S3_BUCKET_NAME             = var.invoices_bucket_name
       BROKER_TYPE                = "sqs"
     }
@@ -341,7 +341,7 @@ resource "aws_lambda_function" "hook" {
       SPRING_DATASOURCE_URL      = "jdbc:postgresql://${split(":", var.rds_endpoint)[0]}:5432/hotel_registry"
       SPRING_DATASOURCE_USERNAME = "hotel"
       SPRING_DATASOURCE_PASSWORD = var.rds_password
-      TENANT_SERVICE_URL         = "http://${var.tenant_service_cluster_ip}:8080"
+      TENANT_SERVICE_URL         = "http://tenant-service.hotel.svc.cluster.local:8080"
       BROKER_TYPE                = "sqs"
     }
   }
