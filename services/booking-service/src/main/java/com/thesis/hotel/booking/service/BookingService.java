@@ -22,6 +22,8 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.concurrent.CompletableFuture;
+
 import com.thesis.hotel.booking.repository.BookingRepository;
 
 import java.math.BigDecimal;
@@ -130,7 +132,7 @@ public class BookingService {
             new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    publisher.publish(event);
+                    CompletableFuture.runAsync(() -> publisher.publish(event));
                 }
             }
         );
