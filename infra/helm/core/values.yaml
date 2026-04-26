@@ -27,7 +27,7 @@ tenantService:
       memory: 512Mi
 
 propertyService:
-  replicas: 1
+  replicas: 2
   image: property-service
   port: 8080
   resources:
@@ -39,7 +39,7 @@ propertyService:
       memory: 512Mi
 
 paymentService:
-  replicas: 1
+  replicas: 2
   image: payment-service
   port: 8080
   resources:
