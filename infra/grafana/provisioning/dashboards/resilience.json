@@ -27,11 +27,11 @@
       "gridPos": { "h": 10, "w": 24, "x": 0, "y": 0 },
       "targets": [
         {
-          "expr": "rate(booking_requests_total{status!=\"confirmed\"}[30s])",
-          "legendFormat": "error rate — {{tenant_id}}"
+          "expr": "sum by (tenant_id, status) (rate(booking_requests_total{status!=\"confirmed\"}[30s]))",
+          "legendFormat": "error rate — {{tenant_id}} / {{status}}"
         },
         {
-          "expr": "rate(booking_requests_total{status=\"confirmed\"}[30s])",
+          "expr": "sum by (tenant_id) (rate(booking_requests_total{status=\"confirmed\"}[30s]))",
           "legendFormat": "success rate — {{tenant_id}}"
         }
       ]
@@ -55,7 +55,7 @@
       "gridPos": { "h": 6, "w": 12, "x": 12, "y": 10 },
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, rate(booking_duration_seconds_bucket[30s]))",
+          "expr": "histogram_quantile(0.95, sum by (tenant_id, le) (rate(booking_duration_seconds_bucket[30s])))",
           "legendFormat": "P95 {{tenant_id}}"
         }
       ]
