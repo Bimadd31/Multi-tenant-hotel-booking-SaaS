@@ -369,6 +369,7 @@ resource "helm_release" "core" {
   timeout   = 600
 
   values = [
+    file("${path.module}/../../../helm/core/values.yaml"),
     file("${path.module}/../../../helm/core/values-v2.yaml")
   ]
 
