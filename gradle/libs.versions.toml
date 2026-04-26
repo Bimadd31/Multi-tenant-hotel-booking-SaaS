@@ -34,6 +34,7 @@ caffeine                    = { module = "com.github.ben-manes.caffeine:caffeine
 pdfbox                      = { module = "org.apache.pdfbox:pdfbox",                                    version.ref = "pdfbox" }
 aws-sdk-s3                  = { module = "software.amazon.awssdk:s3",                                   version.ref = "awsSdkV2" }
 aws-sdk-sqs                 = { module = "software.amazon.awssdk:sqs",                                  version.ref = "awsSdkV2" }
+aws-sdk-sts                 = { module = "software.amazon.awssdk:sts",                                  version.ref = "awsSdkV2" }
 aws-lambda-events           = { module = "com.amazonaws:aws-lambda-java-events",                        version = "3.14.0" }
 aws-lambda-core             = { module = "com.amazonaws:aws-lambda-java-core",                          version = "1.2.3" }
 postgresql                  = { module = "org.postgresql:postgresql" }
