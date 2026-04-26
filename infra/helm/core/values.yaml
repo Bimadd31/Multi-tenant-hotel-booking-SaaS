@@ -66,7 +66,7 @@ bookingService:
   rabbitmqPassword: hotel
   resources:
     requests:
-      cpu: 200m
+      cpu: 500m
       memory: 384Mi
     limits:
       cpu: 1000m
