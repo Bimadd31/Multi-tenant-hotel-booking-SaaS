@@ -54,9 +54,10 @@ export const SEED = {
 
 // SLO thresholds used by scenarios.
 export const SLO = {
-  p95_ms:     500,
-  p99_ms:    1000,
-  error_rate: 0.01,
+  p95_ms:          500,
+  p99_ms:         1000,
+  error_rate:      0.05,  // combined: includes expected payment declines (~3%)
+  sys_error_rate:  0.01,  // 5xx only — actual system failures
 };
 
 /**

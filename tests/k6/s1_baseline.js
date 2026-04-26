@@ -12,6 +12,7 @@ export { setup } from "./lib/setup.js";
 
 const bookingDuration = new Trend("booking_duration_ms", true);
 const bookingErrors = new Rate("booking_error_rate");
+const systemErrors = new Rate("booking_system_error_rate");
 
 export const options = {
   scenarios: {
@@ -35,7 +36,12 @@ export const options = {
     "booking_error_rate": [
       { threshold: `rate<${SLO.error_rate}`, abortOnFail: false },
     ],
-    "http_req_failed": [`rate<${SLO.error_rate}`],
+    "booking_system_error_rate": [
+      { threshold: `rate<${SLO.sys_error_rate}`, abortOnFail: false },
+    ],
+    "http_req_failed": [
+      { threshold: `rate<${SLO.error_rate}`, abortOnFail: false },
+    ],
   },
 };
 
@@ -72,6 +78,7 @@ export default function () {
 
   bookingDuration.add(res.timings.duration, { tenant: tenantId });
   bookingErrors.add(!ok, { tenant: tenantId });
+  systemErrors.add(res.status >= 500, { tenant: tenantId });
 
   sleep(1);
 }
