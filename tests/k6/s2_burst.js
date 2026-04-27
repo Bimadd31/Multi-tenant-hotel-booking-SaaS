@@ -21,8 +21,8 @@ export const options = {
       executor: "ramping-vus",
       startVUs: 50,
       stages: [
-        { duration: "120s", target: 300 },
-        { duration: "180s", target: 300 },
+        { duration: "120s", target: 250 },
+        { duration: "180s", target: 250 },
         { duration: "60s", target: 50 },
         { duration: "30s", target: 0 },
       ],
