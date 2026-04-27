@@ -73,7 +73,7 @@ bookingService:
       memory: 768Mi
 
 apiGateway:
-  replicas: 1
+  replicas: 2
   image: api-gateway
   port: 8080
   jwtSecret: "local-dev-secret-change-in-prod-2026"
