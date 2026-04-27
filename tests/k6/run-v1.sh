@@ -4,8 +4,8 @@
 set -e
 
 k6_run() {
-  k6 run "$@"
-  local EXIT=$?
+  local EXIT=0
+  k6 run "$@" || EXIT=$?
   if [ $EXIT -ne 0 ] && [ $EXIT -ne 99 ]; then
     echo "[error] k6 failed with exit code $EXIT. Aborting."
     exit $EXIT
