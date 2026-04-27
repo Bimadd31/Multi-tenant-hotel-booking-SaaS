@@ -122,20 +122,33 @@ case "${VARIANT}-${ACTION}" in
 
     RESTORE_TS=$(date +%s)
     echo "# restore_ts=${RESTORE_TS}" >> "$LOG"
-    echo "[fault-inject] Pod ready at $(date -u +%H:%M:%SZ). Polling queue until drained..."
 
-    while true; do
-      DEPTH=$(_rabbitmq_depth) || DEPTH="err"
-      TS=$(date +%s)
-      printf "%d %s\n" "$TS" "$DEPTH" | tee -a "$LOG"
-      [ "${DEPTH}" = "0" ] && break
-      sleep 5
-    done
+    if curl -sf -u "${RABBITMQ_USER}:${RABBITMQ_PASS}" \
+        "http://localhost:15672/api/overview" >/dev/null 2>&1; then
+      echo "[fault-inject] Pod ready at $(date -u +%H:%M:%SZ). Polling queue until drained..."
+      ERR_COUNT=0
+      while true; do
+        DEPTH=$(_rabbitmq_depth) || DEPTH="err"
+        TS=$(date +%s)
+        printf "%d %s\n" "$TS" "$DEPTH" | tee -a "$LOG"
+        [ "${DEPTH}" = "0" ] && break
+        if [ "${DEPTH}" = "err" ]; then
+          ERR_COUNT=$((ERR_COUNT + 1))
+          [ "$ERR_COUNT" -ge 5 ] && echo "[fault-inject] Management API unreachable; skipping drain poll." && break
+        else
+          ERR_COUNT=0
+        fi
+        sleep 5
+      done
+    else
+      echo "[fault-inject] Management API not reachable (set RABBITMQ_PASS). Skipping drain poll." >&2
+      echo "# drain_poll=skipped" >> "$LOG"
+    fi
 
     RECOVERED_TS=$(date +%s)
     echo "# recovered_ts=${RECOVERED_TS}" >> "$LOG"
     RECOVERY_SECS=$((RECOVERED_TS - RESTORE_TS))
-    echo "[fault-inject] Queue drained. Recovery time: ${RECOVERY_SECS}s after pod ready."
+    echo "[fault-inject] Recovery time: ${RECOVERY_SECS}s after pod ready."
     kubectl get pods -n "${NAMESPACE}" -l app=notification-service
 
     _pf_stop

@@ -65,7 +65,7 @@ query "error_rate_per_tenant" \
 NOW=$(date +%s)
 WINDOW_START=$((NOW - 7200))
 query_range "hpa_replicas" "$WINDOW_START" "$NOW" \
-  "kube_horizontalpodautoscaler_status_current_replicas{horizontalpodautoscaler=~'booking-service|notification-service'}"
+  "kube_horizontalpodautoscaler_status_current_replicas{horizontalpodautoscaler=~'booking-service-hpa|notification-service-hpa'}"
 
 # ── RQ1 — S3 recovery: 5xx error rate time series (recovery threshold signal) ──
 query_range "error_rate_5xx_timeseries" "$WINDOW_START" "$NOW" \
