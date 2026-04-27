@@ -61,9 +61,13 @@ _pf_stop() {
 # Returns the numeric depth, or "err" on any failure.
 
 _rabbitmq_depth() {
-  curl -sf -u "${RABBITMQ_USER}:${RABBITMQ_PASS}" \
+  local depth
+  depth=$(curl -sf -u "${RABBITMQ_USER}:${RABBITMQ_PASS}" \
     "http://localhost:15672/api/queues/%2F/notification-queue" \
-    | jq -r '.messages // 0' 2>/dev/null || echo "err"
+    | jq -r 'if type == "object" then (.messages // 0 | tostring) else "err" end' \
+    2>/dev/null) || depth="err"
+  # jq exits 0 on empty stdin (curl auth failure) producing empty output — treat as err
+  echo "${depth:-err}"
 }
 
 case "${VARIANT}-${ACTION}" in
