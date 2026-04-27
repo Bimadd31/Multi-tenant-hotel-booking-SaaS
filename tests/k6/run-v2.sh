@@ -75,39 +75,39 @@ K6_COMMON="--env BASE_URL=$BASE_URL \
   --env TOKEN_TENANT_B=$TOKEN_TENANT_B \
   --env TOKEN_TENANT_C=$TOKEN_TENANT_C"
 
-echo "V2 evaluation start: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$RESULTS/timing.log"
+echo "V2 evaluation start: $(date +%Y-%m-%dT%H:%M:%S)" >> "$RESULTS/timing.log"
 
 # ── S1 Baseline ────────────────────────────────────────────────────────────────
 bash "$K6_DIR/reset-db.sh"
-echo "S1 start: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$RESULTS/timing.log"
+echo "S1 start: $(date +%Y-%m-%dT%H:%M:%S)" >> "$RESULTS/timing.log"
 k6_run $K6_COMMON \
   --out json="$(versioned_out "$RESULTS/v2_s1_baseline.json")" \
   "$K6_DIR/s1_baseline.js"
-echo "S1 end: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$RESULTS/timing.log"
+echo "S1 end: $(date +%Y-%m-%dT%H:%M:%S)" >> "$RESULTS/timing.log"
 echo "Cooling down 5 min..." && sleep 300
 
 # ── S2 Burst ───────────────────────────────────────────────────────────────────
 bash "$K6_DIR/reset-db.sh"
-echo "S2 start: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$RESULTS/timing.log"
+echo "S2 start: $(date +%Y-%m-%dT%H:%M:%S)" >> "$RESULTS/timing.log"
 k6_run $K6_COMMON \
   --out json="$(versioned_out "$RESULTS/v2_s2_burst.json")" \
   "$K6_DIR/s2_burst.js"
-echo "S2 end: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$RESULTS/timing.log"
+echo "S2 end: $(date +%Y-%m-%dT%H:%M:%S)" >> "$RESULTS/timing.log"
 echo "Cooling down 5 min..." && sleep 300
 
 # ── S3 Resilience — inject Lambda concurrency throttle at T+180s ───────────────
 bash "$K6_DIR/reset-db.sh"
-echo "S3 start: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$RESULTS/timing.log"
+echo "S3 start: $(date +%Y-%m-%dT%H:%M:%S)" >> "$RESULTS/timing.log"
 ( k6_run $K6_COMMON \
   --out json="$(versioned_out "$RESULTS/v2_s3_resilience.json")" \
   "$K6_DIR/s3_resilience.js" ) &
 K6_PID=$!
 sleep 180
 VARIANT=v2 bash "$K6_DIR/fault-inject.sh" inject
-echo "Fault injected: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$RESULTS/timing.log"
+echo "Fault injected: $(date +%Y-%m-%dT%H:%M:%S)" >> "$RESULTS/timing.log"
 wait $K6_PID
 VARIANT=v2 bash "$K6_DIR/fault-inject.sh" restore
-echo "Fault restored: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$RESULTS/timing.log"
+echo "Fault restored: $(date +%Y-%m-%dT%H:%M:%S)" >> "$RESULTS/timing.log"
 echo "Waiting for Lambda concurrency restore..."
 sleep 10
 aws lambda get-function-concurrency \
@@ -115,9 +115,9 @@ aws lambda get-function-concurrency \
   --region "${AWS_REGION:-eu-west-1}" \
   --query 'ReservedConcurrentExecutions' \
   --output text \
-  && echo "notification-Lambda concurrency restored: $(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+  && echo "notification-Lambda concurrency restored: $(date +%Y-%m-%dT%H:%M:%S)" \
   >> "$RESULTS/timing.log"
-echo "S3 end: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$RESULTS/timing.log"
+echo "S3 end: $(date +%Y-%m-%dT%H:%M:%S)" >> "$RESULTS/timing.log"
 
 # Allow Prometheus one more scrape interval before collecting
 echo "Waiting 20s for final Prometheus scrape..." && sleep 20
@@ -125,7 +125,7 @@ echo "Waiting 20s for final Prometheus scrape..." && sleep 20
 # ── Collect metrics ────────────────────────────────────────────────────────────
 bash "$K6_DIR/collect-metrics.sh" v2
 
-echo "V2 evaluation complete: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$RESULTS/timing.log"
+echo "V2 evaluation complete: $(date +%Y-%m-%dT%H:%M:%S)" >> "$RESULTS/timing.log"
 
 # ── Derive pipeline wall-clock time from timing.log ───────────────────────────
 START_LINE=$(grep "V2 evaluation start" "$RESULTS/timing.log" | tail -1 | awk '{print $NF}')

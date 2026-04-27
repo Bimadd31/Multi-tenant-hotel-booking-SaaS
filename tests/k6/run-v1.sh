@@ -77,44 +77,44 @@ K6_COMMON="--env BASE_URL=$BASE_URL \
   --env TOKEN_TENANT_B=$TOKEN_TENANT_B \
   --env TOKEN_TENANT_C=$TOKEN_TENANT_C"
 
-echo "V1 evaluation start: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$RESULTS/timing.log"
+echo "V1 evaluation start: $(date +%Y-%m-%dT%H:%M:%S)" >> "$RESULTS/timing.log"
 
 # ── S1 Baseline ────────────────────────────────────────────────────────────────
 bash "$K6_DIR/reset-db.sh"
-echo "S1 start: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$RESULTS/timing.log"
+echo "S1 start: $(date +%Y-%m-%dT%H:%M:%S)" >> "$RESULTS/timing.log"
 k6_run $K6_COMMON \
   --out json="$(versioned_out "$RESULTS/v1_s1_baseline.json")" \
   "$K6_DIR/s1_baseline.js"
-echo "S1 end: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$RESULTS/timing.log"
+echo "S1 end: $(date +%Y-%m-%dT%H:%M:%S)" >> "$RESULTS/timing.log"
 echo "Cooling down 5 min..." && sleep 300
 
 # ── S2 Burst ───────────────────────────────────────────────────────────────────
 bash "$K6_DIR/reset-db.sh"
-echo "S2 start: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$RESULTS/timing.log"
+echo "S2 start: $(date +%Y-%m-%dT%H:%M:%S)" >> "$RESULTS/timing.log"
 k6_run $K6_COMMON \
   --out json="$(versioned_out "$RESULTS/v1_s2_burst.json")" \
   "$K6_DIR/s2_burst.js"
-echo "S2 end: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$RESULTS/timing.log"
+echo "S2 end: $(date +%Y-%m-%dT%H:%M:%S)" >> "$RESULTS/timing.log"
 echo "Cooling down 5 min..." && sleep 300
 
 # ── S3 Resilience — inject fault at T+180s ─────────────────────────────────────
 bash "$K6_DIR/reset-db.sh"
-echo "S3 start: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$RESULTS/timing.log"
+echo "S3 start: $(date +%Y-%m-%dT%H:%M:%S)" >> "$RESULTS/timing.log"
 ( k6_run $K6_COMMON \
   --out json="$(versioned_out "$RESULTS/v1_s3_resilience.json")" \
   "$K6_DIR/s3_resilience.js" ) &
 K6_PID=$!
 sleep 180
 VARIANT=v1 bash "$K6_DIR/fault-inject.sh" inject
-echo "Fault injected: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$RESULTS/timing.log"
+echo "Fault injected: $(date +%Y-%m-%dT%H:%M:%S)" >> "$RESULTS/timing.log"
 wait $K6_PID
 VARIANT=v1 bash "$K6_DIR/fault-inject.sh" restore
-echo "Fault restored: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$RESULTS/timing.log"
+echo "Fault restored: $(date +%Y-%m-%dT%H:%M:%S)" >> "$RESULTS/timing.log"
 kubectl wait --for=condition=ready pod \
   -l app=notification-service -n hotel --timeout=120s \
-  && echo "notification-service recovered: $(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+  && echo "notification-service recovered: $(date +%Y-%m-%dT%H:%M:%S)" \
   >> "$RESULTS/timing.log"
-echo "S3 end: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$RESULTS/timing.log"
+echo "S3 end: $(date +%Y-%m-%dT%H:%M:%S)" >> "$RESULTS/timing.log"
 
 # Allow Prometheus one more scrape interval before collecting
 echo "Waiting 20s for final Prometheus scrape..." && sleep 20
@@ -122,7 +122,7 @@ echo "Waiting 20s for final Prometheus scrape..." && sleep 20
 # ── Collect metrics ────────────────────────────────────────────────────────────
 bash "$K6_DIR/collect-metrics.sh" v1
 
-echo "V1 evaluation complete: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$RESULTS/timing.log"
+echo "V1 evaluation complete: $(date +%Y-%m-%dT%H:%M:%S)" >> "$RESULTS/timing.log"
 
 # ── Derive pipeline wall-clock time from timing.log ───────────────────────────
 START_LINE=$(grep "V1 evaluation start" "$RESULTS/timing.log" | tail -1 | awk '{print $NF}')
