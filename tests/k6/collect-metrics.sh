@@ -63,7 +63,19 @@ query "error_rate_per_tenant" \
 
 # ── RQ1 — HPA replica count over time (scalability evidence) ──────────────────
 NOW=$(date +%s)
-WINDOW_START=$((NOW - 7200))
+# Derive window from timing.log start if available, otherwise look back 24 h
+TIMING_LOG_EARLY="$(dirname "$0")/results/timing.log"
+if [ -f "$TIMING_LOG_EARLY" ]; then
+  _START_ISO=$(grep "${VARIANT^^} evaluation start" "$TIMING_LOG_EARLY" | tail -1 | awk '{print $NF}')
+  if [ -n "$_START_ISO" ]; then
+    WINDOW_START=$(date -d "$_START_ISO" +%s 2>/dev/null || date -j -f "%Y-%m-%dT%H:%M:%SZ" "$_START_ISO" +%s 2>/dev/null || echo $((NOW - 86400)))
+    WINDOW_START=$((WINDOW_START - 60))
+  else
+    WINDOW_START=$((NOW - 86400))
+  fi
+else
+  WINDOW_START=$((NOW - 86400))
+fi
 query_range "hpa_replicas" "$WINDOW_START" "$NOW" \
   "kube_horizontalpodautoscaler_status_current_replicas{horizontalpodautoscaler=~'booking-service-hpa|notification-service-hpa'}"
 
@@ -98,9 +110,9 @@ fi
 if [ "$VARIANT" = "v1" ]; then
   QUEUE_LOG="${RESULTS}/v1_queue_depth.log"
   if [ -f "$QUEUE_LOG" ]; then
-    FAULT_TS=$(awk -F= '/^# fault_ts=/{print $2}' "$QUEUE_LOG")
-    RESTORE_TS=$(awk -F= '/^# restore_ts=/{print $2}' "$QUEUE_LOG")
-    RECOVERED_TS=$(awk -F= '/^# recovered_ts=/{print $2}' "$QUEUE_LOG")
+    FAULT_TS=$(awk -F= '/^# fault_ts=/{print $2}' "$QUEUE_LOG" | tail -1)
+    RESTORE_TS=$(awk -F= '/^# restore_ts=/{print $2}' "$QUEUE_LOG" | tail -1)
+    RECOVERED_TS=$(awk -F= '/^# recovered_ts=/{print $2}' "$QUEUE_LOG" | tail -1)
     if [ -n "$FAULT_TS" ] && [ -n "$RECOVERED_TS" ]; then
       RECOVERY_SECS=$((RECOVERED_TS - ${RESTORE_TS:-$RECOVERED_TS}))
       printf '{"fault_ts":%s,"restore_ts":%s,"recovered_ts":%s,"recovery_secs":%d}\n' \
