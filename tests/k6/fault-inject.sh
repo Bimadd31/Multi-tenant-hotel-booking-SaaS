@@ -51,6 +51,9 @@ _pf_stop() {
     kill "$(cat "$pf_pid_file")" 2>/dev/null || true
     rm -f "$pf_pid_file"
   fi
+  # Kill any stray port-forward not tracked by PID file (e.g. from a previous crash)
+  pkill -f "kubectl port-forward svc/rabbitmq" 2>/dev/null || true
+  sleep 1
 }
 
 # ── Queue depth query ──────────────────────────────────────────────────────────
@@ -84,10 +87,17 @@ case "${VARIANT}-${ACTION}" in
     # Stops automatically once depth reaches 0; v1-restore kills it otherwise.
     (
       set +e
+      ERR_COUNT=0
       while true; do
         DEPTH=$(_rabbitmq_depth)
         echo "$(date +%s) ${DEPTH}" >> "$LOG"
         [ "${DEPTH}" = "0" ] && break
+        if [ "${DEPTH}" = "err" ]; then
+          ERR_COUNT=$((ERR_COUNT + 1))
+          [ "$ERR_COUNT" -ge 10 ] && echo "[fault-inject] Monitor: API unreachable for 50s, stopping." >> "$LOG" && break
+        else
+          ERR_COUNT=0
+        fi
         sleep 5
       done
     ) &

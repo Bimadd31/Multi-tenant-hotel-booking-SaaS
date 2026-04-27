@@ -30,8 +30,12 @@ mkdir -p "$RESULTS"
 export RABBITMQ_PASS="${RABBITMQ_PASS:-$(kubectl exec -n hotel statefulset/rabbitmq \
   -- sh -c 'echo $RABBITMQ_DEFAULT_PASS' 2>/dev/null)}"
 if [ -z "$RABBITMQ_PASS" ]; then
-  echo "[warn] Could not retrieve RABBITMQ_PASS from pod. Queue depth monitor will be skipped."
+  echo "[error] Could not retrieve RABBITMQ_PASS from pod."
+  echo "  Check: kubectl exec -n hotel statefulset/rabbitmq -- sh -c 'echo \$RABBITMQ_DEFAULT_PASS'"
+  echo "  Or set RABBITMQ_PASS manually before running this script."
+  exit 1
 fi
+echo "[pre-check] RABBITMQ_PASS fetched OK."
 
 # ── Pre-run health check ────────────────────────────────────────────────────────
 echo "[pre-check] Verifying pods are healthy..."
