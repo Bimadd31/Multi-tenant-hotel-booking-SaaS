@@ -111,16 +111,52 @@ if [ "$VARIANT" = "v1" ]; then
   QUEUE_LOG="${RESULTS}/v1_queue_depth.log"
   if [ -f "$QUEUE_LOG" ]; then
     FAULT_TS=$(awk -F= '/^# fault_ts=/{print $2}' "$QUEUE_LOG" | tail -1)
-    RESTORE_TS=$(awk -F= '/^# restore_ts=/{print $2}' "$QUEUE_LOG" | tail -1)
-    RECOVERED_TS=$(awk -F= '/^# recovered_ts=/{print $2}' "$QUEUE_LOG" | tail -1)
-    if [ -n "$FAULT_TS" ] && [ -n "$RECOVERED_TS" ]; then
-      RECOVERY_SECS=$((RECOVERED_TS - ${RESTORE_TS:-$RECOVERED_TS}))
-      printf '{"fault_ts":%s,"restore_ts":%s,"recovered_ts":%s,"recovery_secs":%d}\n' \
-        "$FAULT_TS" "${RESTORE_TS:-null}" "$RECOVERED_TS" "$RECOVERY_SECS" \
-        > "$RESULTS/${VARIANT}_async_recovery.json"
-      echo "  saved ${VARIANT}_async_recovery.json (recovery_secs=${RECOVERY_SECS})"
+    if [ -n "$FAULT_TS" ]; then
+      # Derive all recovery metrics from the depth data points, not from script timestamps.
+      # restore_ts/recovered_ts in the log reflect when fault-inject.sh restore RAN (after
+      # wait $K6_PID), which is long after the pod actually recovered — useless for timing.
+      #
+      # From the depth samples (lines: "<epoch> <depth>") we compute:
+      #   peak_depth       — max queue depth observed
+      #   peak_ts          — when peak was reached
+      #   pod_recover_ts   — first sample where depth DECREASES (pod started consuming)
+      #   drain_ts         — first sample where depth == 0
+      #   accumulation_secs  = pod_recover_ts - fault_ts  (how long pod was down)
+      #   drain_secs         = drain_ts - pod_recover_ts  (how long to clear backlog)
+      #   total_outage_secs  = drain_ts - fault_ts
+
+      eval "$(awk '
+        /^#/ { next }
+        {
+          ts=$1; depth=$2+0
+          if (depth > peak) { peak=depth; peak_ts=ts }
+          if (prev_depth != "" && depth < prev_depth && pod_recover_ts == "") pod_recover_ts=ts
+          if (depth == 0 && drain_ts == "") drain_ts=ts
+          prev_depth=depth
+        }
+        END {
+          print "PEAK_DEPTH="peak
+          print "PEAK_TS="peak_ts
+          print "POD_RECOVER_TS="(pod_recover_ts ? pod_recover_ts : "")
+          print "DRAIN_TS="(drain_ts ? drain_ts : "")
+        }
+      ' "$QUEUE_LOG")"
+
+      if [ -n "$DRAIN_TS" ] && [ -n "$POD_RECOVER_TS" ]; then
+        ACCUMULATION_SECS=$((POD_RECOVER_TS - FAULT_TS))
+        DRAIN_SECS=$((DRAIN_TS - POD_RECOVER_TS))
+        TOTAL_OUTAGE_SECS=$((DRAIN_TS - FAULT_TS))
+        printf '{"fault_ts":%s,"peak_depth":%s,"peak_ts":%s,"pod_recover_ts":%s,"drain_ts":%s,"accumulation_secs":%d,"drain_secs":%d,"total_outage_secs":%d}\n' \
+          "$FAULT_TS" "$PEAK_DEPTH" "$PEAK_TS" "$POD_RECOVER_TS" "$DRAIN_TS" \
+          "$ACCUMULATION_SECS" "$DRAIN_SECS" "$TOTAL_OUTAGE_SECS" \
+          > "$RESULTS/${VARIANT}_async_recovery.json"
+        echo "  saved ${VARIANT}_async_recovery.json"
+        echo "    pod down for ${ACCUMULATION_SECS}s, queue drained in ${DRAIN_SECS}s, total outage ${TOTAL_OUTAGE_SECS}s (peak depth: ${PEAK_DEPTH})"
+      else
+        echo "  v1_queue_depth.log found but queue never reached 0 — drain incomplete"
+      fi
     else
-      echo "  v1_queue_depth.log found but timestamps incomplete — run fault-inject.sh restore first"
+      echo "  v1_queue_depth.log found but fault_ts missing — run fault-inject.sh inject first"
     fi
   else
     echo "  v1_queue_depth.log not found — fault-inject.sh v1 inject/restore not run"
