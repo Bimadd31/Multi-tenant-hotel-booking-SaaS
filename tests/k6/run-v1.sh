@@ -26,6 +26,13 @@ K6_DIR="$REPO_ROOT/tests/k6"
 RESULTS="$K6_DIR/results"
 mkdir -p "$RESULTS"
 
+# ── RabbitMQ password (needed by fault-inject.sh for queue depth monitoring) ────
+export RABBITMQ_PASS="${RABBITMQ_PASS:-$(kubectl exec -n hotel statefulset/rabbitmq \
+  -- sh -c 'echo $RABBITMQ_DEFAULT_PASS' 2>/dev/null)}"
+if [ -z "$RABBITMQ_PASS" ]; then
+  echo "[warn] Could not retrieve RABBITMQ_PASS from pod. Queue depth monitor will be skipped."
+fi
+
 # ── Pre-run health check ────────────────────────────────────────────────────────
 echo "[pre-check] Verifying pods are healthy..."
 kubectl wait --for=condition=ready pod -l app=booking-service   -n hotel --timeout=60s
