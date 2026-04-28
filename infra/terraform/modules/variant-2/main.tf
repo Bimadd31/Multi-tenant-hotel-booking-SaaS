@@ -259,9 +259,15 @@ resource "aws_lambda_function" "notification" {
   depends_on = [aws_cloudwatch_log_group.lambda_notification]
 }
 
+resource "aws_lambda_alias" "notification" {
+  name             = "live"
+  function_name    = aws_lambda_function.notification.function_name
+  function_version = aws_lambda_function.notification.version
+}
+
 resource "aws_lambda_event_source_mapping" "notification" {
   event_source_arn                   = aws_sqs_queue.notification.arn
-  function_name                      = "${aws_lambda_function.notification.arn}:${aws_lambda_function.notification.version}"
+  function_name                      = aws_lambda_alias.notification.arn
   batch_size                         = 10
   maximum_batching_window_in_seconds = 5
   function_response_types            = ["ReportBatchItemFailures"]
@@ -306,9 +312,15 @@ resource "aws_lambda_function" "invoice" {
   depends_on = [aws_cloudwatch_log_group.lambda_invoice]
 }
 
+resource "aws_lambda_alias" "invoice" {
+  name             = "live"
+  function_name    = aws_lambda_function.invoice.function_name
+  function_version = aws_lambda_function.invoice.version
+}
+
 resource "aws_lambda_event_source_mapping" "invoice" {
   event_source_arn                   = aws_sqs_queue.invoice.arn
-  function_name                      = "${aws_lambda_function.invoice.arn}:${aws_lambda_function.invoice.version}"
+  function_name                      = aws_lambda_alias.invoice.arn
   batch_size                         = 10
   maximum_batching_window_in_seconds = 5
   function_response_types            = ["ReportBatchItemFailures"]
@@ -352,9 +364,15 @@ resource "aws_lambda_function" "hook" {
   depends_on = [aws_cloudwatch_log_group.lambda_hook]
 }
 
+resource "aws_lambda_alias" "hook" {
+  name             = "live"
+  function_name    = aws_lambda_function.hook.function_name
+  function_version = aws_lambda_function.hook.version
+}
+
 resource "aws_lambda_event_source_mapping" "hook" {
   event_source_arn                   = aws_sqs_queue.hook.arn
-  function_name                      = "${aws_lambda_function.hook.arn}:${aws_lambda_function.hook.version}"
+  function_name                      = aws_lambda_alias.hook.arn
   batch_size                         = 10
   maximum_batching_window_in_seconds = 5
   function_response_types            = ["ReportBatchItemFailures"]
