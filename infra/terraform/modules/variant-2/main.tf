@@ -78,7 +78,7 @@ resource "aws_sqs_queue" "hook_dlq" {
 
 resource "aws_sqs_queue" "notification" {
   name                       = "${local.name_prefix}-notification-queue"
-  visibility_timeout_seconds = 30
+  visibility_timeout_seconds = 60
   receive_wait_time_seconds  = 5
   redrive_policy = jsonencode({
     deadLetterTargetArn = aws_sqs_queue.notification_dlq.arn
@@ -100,7 +100,7 @@ resource "aws_sqs_queue" "invoice" {
 
 resource "aws_sqs_queue" "hook" {
   name                       = "${local.name_prefix}-hook-queue"
-  visibility_timeout_seconds = 30
+  visibility_timeout_seconds = 60
   receive_wait_time_seconds  = 5
   redrive_policy = jsonencode({
     deadLetterTargetArn = aws_sqs_queue.hook_dlq.arn
@@ -262,7 +262,7 @@ resource "aws_lambda_function" "notification" {
 resource "aws_lambda_event_source_mapping" "notification" {
   event_source_arn                   = aws_sqs_queue.notification.arn
   function_name                      = "${aws_lambda_function.notification.arn}:${aws_lambda_function.notification.version}"
-  batch_size                         = 10
+  batch_size                         = 100
   maximum_batching_window_in_seconds = 5
   function_response_types            = ["ReportBatchItemFailures"]
 }
@@ -309,7 +309,7 @@ resource "aws_lambda_function" "invoice" {
 resource "aws_lambda_event_source_mapping" "invoice" {
   event_source_arn                   = aws_sqs_queue.invoice.arn
   function_name                      = "${aws_lambda_function.invoice.arn}:${aws_lambda_function.invoice.version}"
-  batch_size                         = 10
+  batch_size                         = 100
   maximum_batching_window_in_seconds = 5
   function_response_types            = ["ReportBatchItemFailures"]
 }
@@ -355,7 +355,7 @@ resource "aws_lambda_function" "hook" {
 resource "aws_lambda_event_source_mapping" "hook" {
   event_source_arn                   = aws_sqs_queue.hook.arn
   function_name                      = "${aws_lambda_function.hook.arn}:${aws_lambda_function.hook.version}"
-  batch_size                         = 10
+  batch_size                         = 100
   maximum_batching_window_in_seconds = 5
   function_response_types            = ["ReportBatchItemFailures"]
 }
