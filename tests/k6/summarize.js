@@ -43,7 +43,7 @@ rl.on("line", (line) => {
 
   const { metric, data: { value: v, tags = {} } } = o;
 
-  if (metric === "http_req_duration") {
+  if (metric === "http_req_duration" && tags.scenario !== "prime") {
     addLatency(v, tags.status || "0", tags.tenant);
   }
   if (["http_reqs", "bookings_total", "data_received", "data_sent", "iterations"].includes(metric)) {
