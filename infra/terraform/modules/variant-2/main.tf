@@ -261,7 +261,7 @@ resource "aws_lambda_function" "notification" {
 
 resource "aws_lambda_event_source_mapping" "notification" {
   event_source_arn                   = aws_sqs_queue.notification.arn
-  function_name                      = aws_lambda_function.notification.arn
+  function_name                      = "${aws_lambda_function.notification.arn}:${aws_lambda_function.notification.version}"
   batch_size                         = 10
   maximum_batching_window_in_seconds = 5
   function_response_types            = ["ReportBatchItemFailures"]
@@ -308,7 +308,7 @@ resource "aws_lambda_function" "invoice" {
 
 resource "aws_lambda_event_source_mapping" "invoice" {
   event_source_arn                   = aws_sqs_queue.invoice.arn
-  function_name                      = aws_lambda_function.invoice.arn
+  function_name                      = "${aws_lambda_function.invoice.arn}:${aws_lambda_function.invoice.version}"
   batch_size                         = 10
   maximum_batching_window_in_seconds = 5
   function_response_types            = ["ReportBatchItemFailures"]
@@ -354,7 +354,7 @@ resource "aws_lambda_function" "hook" {
 
 resource "aws_lambda_event_source_mapping" "hook" {
   event_source_arn                   = aws_sqs_queue.hook.arn
-  function_name                      = aws_lambda_function.hook.arn
+  function_name                      = "${aws_lambda_function.hook.arn}:${aws_lambda_function.hook.version}"
   batch_size                         = 10
   maximum_batching_window_in_seconds = 5
   function_response_types            = ["ReportBatchItemFailures"]
