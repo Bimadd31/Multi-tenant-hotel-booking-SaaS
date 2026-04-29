@@ -245,11 +245,12 @@ resource "aws_lambda_function" "notification" {
 
   environment {
     variables = {
-      SPRING_DATASOURCE_URL      = "jdbc:postgresql://${split(":", var.rds_endpoint)[0]}:5432/hotel_registry"
-      SPRING_DATASOURCE_USERNAME = "hotel"
-      SPRING_DATASOURCE_PASSWORD = var.rds_password
-      TENANT_SERVICE_URL         = "http://tenant-service.hotel.svc.cluster.local:8080"
-      BROKER_TYPE                = "sqs"
+      SPRING_DATASOURCE_URL                    = "jdbc:postgresql://${split(":", var.rds_endpoint)[0]}:5432/hotel_registry"
+      SPRING_DATASOURCE_USERNAME               = "hotel"
+      SPRING_DATASOURCE_PASSWORD               = var.rds_password
+      SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE    = "0"
+      TENANT_SERVICE_URL                       = "http://tenant-service.hotel.svc.cluster.local:8080"
+      BROKER_TYPE                              = "sqs"
     }
   }
 
@@ -297,12 +298,13 @@ resource "aws_lambda_function" "invoice" {
 
   environment {
     variables = {
-      SPRING_DATASOURCE_URL      = "jdbc:postgresql://${split(":", var.rds_endpoint)[0]}:5432/hotel_registry"
-      SPRING_DATASOURCE_USERNAME = "hotel"
-      SPRING_DATASOURCE_PASSWORD = var.rds_password
-      TENANT_SERVICE_URL         = "http://tenant-service.hotel.svc.cluster.local:8080"
-      S3_BUCKET_NAME             = var.invoices_bucket_name
-      BROKER_TYPE                = "sqs"
+      SPRING_DATASOURCE_URL                    = "jdbc:postgresql://${split(":", var.rds_endpoint)[0]}:5432/hotel_registry"
+      SPRING_DATASOURCE_USERNAME               = "hotel"
+      SPRING_DATASOURCE_PASSWORD               = var.rds_password
+      SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE    = "0"
+      TENANT_SERVICE_URL                       = "http://tenant-service.hotel.svc.cluster.local:8080"
+      S3_BUCKET_NAME                           = var.invoices_bucket_name
+      BROKER_TYPE                              = "sqs"
     }
   }
 
@@ -350,11 +352,12 @@ resource "aws_lambda_function" "hook" {
 
   environment {
     variables = {
-      SPRING_DATASOURCE_URL      = "jdbc:postgresql://${split(":", var.rds_endpoint)[0]}:5432/hotel_registry"
-      SPRING_DATASOURCE_USERNAME = "hotel"
-      SPRING_DATASOURCE_PASSWORD = var.rds_password
-      TENANT_SERVICE_URL         = "http://tenant-service.hotel.svc.cluster.local:8080"
-      BROKER_TYPE                = "sqs"
+      SPRING_DATASOURCE_URL                    = "jdbc:postgresql://${split(":", var.rds_endpoint)[0]}:5432/hotel_registry"
+      SPRING_DATASOURCE_USERNAME               = "hotel"
+      SPRING_DATASOURCE_PASSWORD               = var.rds_password
+      SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE    = "0"
+      TENANT_SERVICE_URL                       = "http://tenant-service.hotel.svc.cluster.local:8080"
+      BROKER_TYPE                              = "sqs"
     }
   }
 
