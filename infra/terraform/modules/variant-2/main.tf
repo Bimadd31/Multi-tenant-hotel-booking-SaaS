@@ -245,20 +245,20 @@ resource "aws_lambda_function" "notification" {
 
   environment {
     variables = {
-      SPRING_DATASOURCE_URL                              = "jdbc:postgresql://${split(":", var.rds_endpoint)[0]}:5432/hotel_registry"
-      SPRING_DATASOURCE_USERNAME                         = "hotel"
-      SPRING_DATASOURCE_PASSWORD                         = var.rds_password
-      SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE              = "0"
+      SPRING_DATASOURCE_URL                                = "jdbc:postgresql://${split(":", var.rds_endpoint)[0]}:5432/hotel_registry"
+      SPRING_DATASOURCE_USERNAME                           = "hotel"
+      SPRING_DATASOURCE_PASSWORD                           = var.rds_password
+      SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE                = "0"
       SPRING_DATASOURCE_HIKARI_INITIALIZATION_FAIL_TIMEOUT = "-1"
-      SPRING_JPA_DEFER_DATASOURCE_INITIALIZATION         = "true"
-      SPRING_AUTOCONFIGURE_EXCLUDE                       = "org.springframework.boot.autoconfigure.amqp.RabbitAutoConfiguration"
-      TENANT_SERVICE_URL                                 = "http://tenant-service.hotel.svc.cluster.local:8080"
-      BROKER_TYPE                                        = "sqs"
-      MAIN_CLASS                                         = "com.thesis.hotel.notification.NotificationServiceApplication"
+      SPRING_JPA_DEFER_DATASOURCE_INITIALIZATION           = "true"
+      SPRING_AUTOCONFIGURE_EXCLUDE                         = "org.springframework.boot.autoconfigure.amqp.RabbitAutoConfiguration,org.springframework.amqp.rabbit.config.RabbitBootstrapConfiguration"
+      TENANT_SERVICE_URL                                   = "http://tenant-service.hotel.svc.cluster.local:8080"
+      BROKER_TYPE                                          = "sqs"
+      MAIN_CLASS                                           = "com.thesis.hotel.notification.NotificationServiceApplication"
     }
   }
 
-  publish = true   # required for SnapStart
+  publish = true
 
   timeouts {
     create = "25m"
@@ -307,17 +307,17 @@ resource "aws_lambda_function" "invoice" {
 
   environment {
     variables = {
-      SPRING_DATASOURCE_URL                              = "jdbc:postgresql://${split(":", var.rds_endpoint)[0]}:5432/hotel_registry"
-      SPRING_DATASOURCE_USERNAME                         = "hotel"
-      SPRING_DATASOURCE_PASSWORD                         = var.rds_password
-      SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE              = "0"
+      SPRING_DATASOURCE_URL                                = "jdbc:postgresql://${split(":", var.rds_endpoint)[0]}:5432/hotel_registry"
+      SPRING_DATASOURCE_USERNAME                           = "hotel"
+      SPRING_DATASOURCE_PASSWORD                           = var.rds_password
+      SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE                = "0"
       SPRING_DATASOURCE_HIKARI_INITIALIZATION_FAIL_TIMEOUT = "-1"
-      SPRING_JPA_DEFER_DATASOURCE_INITIALIZATION         = "true"
-      SPRING_AUTOCONFIGURE_EXCLUDE                       = "org.springframework.boot.autoconfigure.amqp.RabbitAutoConfiguration"
-      TENANT_SERVICE_URL                                 = "http://tenant-service.hotel.svc.cluster.local:8080"
-      S3_BUCKET_NAME                                     = var.invoices_bucket_name
-      BROKER_TYPE                                        = "sqs"
-      MAIN_CLASS                                         = "com.thesis.hotel.invoice.InvoiceServiceApplication"
+      SPRING_JPA_DEFER_DATASOURCE_INITIALIZATION           = "true"
+      SPRING_AUTOCONFIGURE_EXCLUDE                         = "org.springframework.boot.autoconfigure.amqp.RabbitAutoConfiguration,org.springframework.amqp.rabbit.config.RabbitBootstrapConfiguration"
+      TENANT_SERVICE_URL                                   = "http://tenant-service.hotel.svc.cluster.local:8080"
+      S3_BUCKET_NAME                                       = var.invoices_bucket_name
+      BROKER_TYPE                                          = "sqs"
+      MAIN_CLASS                                           = "com.thesis.hotel.invoice.InvoiceServiceApplication"
     }
   }
 
@@ -370,16 +370,16 @@ resource "aws_lambda_function" "hook" {
 
   environment {
     variables = {
-      SPRING_DATASOURCE_URL                              = "jdbc:postgresql://${split(":", var.rds_endpoint)[0]}:5432/hotel_registry"
-      SPRING_DATASOURCE_USERNAME                         = "hotel"
-      SPRING_DATASOURCE_PASSWORD                         = var.rds_password
-      SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE              = "0"
+      SPRING_DATASOURCE_URL                                = "jdbc:postgresql://${split(":", var.rds_endpoint)[0]}:5432/hotel_registry"
+      SPRING_DATASOURCE_USERNAME                           = "hotel"
+      SPRING_DATASOURCE_PASSWORD                           = var.rds_password
+      SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE                = "0"
       SPRING_DATASOURCE_HIKARI_INITIALIZATION_FAIL_TIMEOUT = "-1"
-      SPRING_JPA_DEFER_DATASOURCE_INITIALIZATION         = "true"
-      SPRING_AUTOCONFIGURE_EXCLUDE                       = "org.springframework.boot.autoconfigure.amqp.RabbitAutoConfiguration"
-      TENANT_SERVICE_URL                                 = "http://tenant-service.hotel.svc.cluster.local:8080"
-      BROKER_TYPE                                        = "sqs"
-      MAIN_CLASS                                         = "com.thesis.hotel.hook.CustomizationHookServiceApplication"
+      SPRING_JPA_DEFER_DATASOURCE_INITIALIZATION           = "true"
+      SPRING_AUTOCONFIGURE_EXCLUDE                         = "org.springframework.boot.autoconfigure.amqp.RabbitAutoConfiguration,org.springframework.amqp.rabbit.config.RabbitBootstrapConfiguration"
+      TENANT_SERVICE_URL                                   = "http://tenant-service.hotel.svc.cluster.local:8080"
+      BROKER_TYPE                                          = "sqs"
+      MAIN_CLASS                                           = "com.thesis.hotel.hook.CustomizationHookServiceApplication"
     }
   }
 
