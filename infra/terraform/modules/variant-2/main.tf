@@ -251,6 +251,7 @@ resource "aws_lambda_function" "notification" {
       SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE              = "0"
       SPRING_DATASOURCE_HIKARI_INITIALIZATION_FAIL_TIMEOUT = "-1"
       SPRING_JPA_DEFER_DATASOURCE_INITIALIZATION         = "true"
+      SPRING_AUTOCONFIGURE_EXCLUDE                       = "org.springframework.boot.autoconfigure.amqp.RabbitAutoConfiguration"
       TENANT_SERVICE_URL                                 = "http://tenant-service.hotel.svc.cluster.local:8080"
       BROKER_TYPE                                        = "sqs"
     }
@@ -311,6 +312,7 @@ resource "aws_lambda_function" "invoice" {
       SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE              = "0"
       SPRING_DATASOURCE_HIKARI_INITIALIZATION_FAIL_TIMEOUT = "-1"
       SPRING_JPA_DEFER_DATASOURCE_INITIALIZATION         = "true"
+      SPRING_AUTOCONFIGURE_EXCLUDE                       = "org.springframework.boot.autoconfigure.amqp.RabbitAutoConfiguration"
       TENANT_SERVICE_URL                                 = "http://tenant-service.hotel.svc.cluster.local:8080"
       S3_BUCKET_NAME                                     = var.invoices_bucket_name
       BROKER_TYPE                                        = "sqs"
@@ -372,6 +374,7 @@ resource "aws_lambda_function" "hook" {
       SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE              = "0"
       SPRING_DATASOURCE_HIKARI_INITIALIZATION_FAIL_TIMEOUT = "-1"
       SPRING_JPA_DEFER_DATASOURCE_INITIALIZATION         = "true"
+      SPRING_AUTOCONFIGURE_EXCLUDE                       = "org.springframework.boot.autoconfigure.amqp.RabbitAutoConfiguration"
       TENANT_SERVICE_URL                                 = "http://tenant-service.hotel.svc.cluster.local:8080"
       BROKER_TYPE                                        = "sqs"
     }
