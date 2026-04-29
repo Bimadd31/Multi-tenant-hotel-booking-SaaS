@@ -4,13 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       image_tag:
-        description: "Docker image tag to deploy (default: latest)"
-        required: false
-        default: "latest"
+        description: "Docker image tag to deploy — must match the short SHA used by the build workflow (e.g. abc1234)"
+        required: true
       lambda_jar_key_prefix:
-        description: "S3 key prefix for Lambda JARs (default: lambda-jars/latest)"
-        required: false
-        default: "lambda-jars/latest"
+        description: "S3 key prefix for Lambda JARs — must match the IMAGE_TAG used by build (e.g. lambda-jars/abc1234)"
+        required: true
       terraform_action:
         description: "Terraform action"
         required: true

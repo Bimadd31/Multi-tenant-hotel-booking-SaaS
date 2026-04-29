@@ -29,9 +29,8 @@ variable "lambda_jar_s3_bucket" {
 }
 
 variable "lambda_jar_s3_key_prefix" {
-  description = "S3 key prefix for Lambda JARs"
+  description = "S3 key prefix for Lambda JARs — must match the IMAGE_TAG used by the build workflow (e.g. lambda-jars/abc1234)"
   type        = string
-  default     = "lambda-jars/latest"
 }
 
 variable "grafana_admin_password" {
