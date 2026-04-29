@@ -221,6 +221,23 @@ resource "aws_cloudwatch_log_group" "lambda_hook" {
   tags              = local.common_tags
 }
 
+# ── Lambda JAR ETags — detect S3 content changes even when key is unchanged ───
+
+data "aws_s3_object" "notification_jar" {
+  bucket = var.lambda_jar_s3_bucket
+  key    = "${var.lambda_jar_s3_key_prefix}/notification-service-aws.jar"
+}
+
+data "aws_s3_object" "invoice_jar" {
+  bucket = var.lambda_jar_s3_bucket
+  key    = "${var.lambda_jar_s3_key_prefix}/invoice-service-aws.jar"
+}
+
+data "aws_s3_object" "hook_jar" {
+  bucket = var.lambda_jar_s3_bucket
+  key    = "${var.lambda_jar_s3_key_prefix}/customization-hook-service-aws.jar"
+}
+
 # ── Lambda — notification-service ────────────────────────────────────────────
 
 resource "aws_lambda_function" "notification" {
@@ -231,8 +248,9 @@ resource "aws_lambda_function" "notification" {
   memory_size   = 512
   timeout       = 30
 
-  s3_bucket = var.lambda_jar_s3_bucket
-  s3_key    = "${var.lambda_jar_s3_key_prefix}/notification-service-aws.jar"
+  s3_bucket        = var.lambda_jar_s3_bucket
+  s3_key           = "${var.lambda_jar_s3_key_prefix}/notification-service-aws.jar"
+  source_code_hash = data.aws_s3_object.notification_jar.etag
 
   snap_start {
     apply_on = "PublishedVersions"
@@ -293,8 +311,9 @@ resource "aws_lambda_function" "invoice" {
   memory_size   = 512
   timeout       = 60   # PDFBox generation can spike
 
-  s3_bucket = var.lambda_jar_s3_bucket
-  s3_key    = "${var.lambda_jar_s3_key_prefix}/invoice-service-aws.jar"
+  s3_bucket        = var.lambda_jar_s3_bucket
+  s3_key           = "${var.lambda_jar_s3_key_prefix}/invoice-service-aws.jar"
+  source_code_hash = data.aws_s3_object.invoice_jar.etag
 
   snap_start {
     apply_on = "PublishedVersions"
@@ -356,8 +375,9 @@ resource "aws_lambda_function" "hook" {
   memory_size   = 512
   timeout       = 30
 
-  s3_bucket = var.lambda_jar_s3_bucket
-  s3_key    = "${var.lambda_jar_s3_key_prefix}/customization-hook-service-aws.jar"
+  s3_bucket        = var.lambda_jar_s3_bucket
+  s3_key           = "${var.lambda_jar_s3_key_prefix}/customization-hook-service-aws.jar"
+  source_code_hash = data.aws_s3_object.hook_jar.etag
 
   snap_start {
     apply_on = "PublishedVersions"
