@@ -254,6 +254,7 @@ resource "aws_lambda_function" "notification" {
       SPRING_AUTOCONFIGURE_EXCLUDE                       = "org.springframework.boot.autoconfigure.amqp.RabbitAutoConfiguration"
       TENANT_SERVICE_URL                                 = "http://tenant-service.hotel.svc.cluster.local:8080"
       BROKER_TYPE                                        = "sqs"
+      MAIN_CLASS                                         = "com.thesis.hotel.notification.NotificationServiceApplication"
     }
   }
 
@@ -316,6 +317,7 @@ resource "aws_lambda_function" "invoice" {
       TENANT_SERVICE_URL                                 = "http://tenant-service.hotel.svc.cluster.local:8080"
       S3_BUCKET_NAME                                     = var.invoices_bucket_name
       BROKER_TYPE                                        = "sqs"
+      MAIN_CLASS                                         = "com.thesis.hotel.invoice.InvoiceServiceApplication"
     }
   }
 
@@ -377,6 +379,7 @@ resource "aws_lambda_function" "hook" {
       SPRING_AUTOCONFIGURE_EXCLUDE                       = "org.springframework.boot.autoconfigure.amqp.RabbitAutoConfiguration"
       TENANT_SERVICE_URL                                 = "http://tenant-service.hotel.svc.cluster.local:8080"
       BROKER_TYPE                                        = "sqs"
+      MAIN_CLASS                                         = "com.thesis.hotel.hook.CustomizationHookServiceApplication"
     }
   }
 
